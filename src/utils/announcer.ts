@@ -3,8 +3,10 @@ import { createSignal } from "solid-js";
 const [politeText, setPoliteText] = createSignal("");
 const [assertiveText, setAssertiveText] = createSignal("");
 
-let politeTimer: ReturnType<typeof setTimeout> | undefined;
-let assertiveTimer: ReturnType<typeof setTimeout> | undefined;
+const timers: Record<"polite" | "assertive", ReturnType<typeof setTimeout> | undefined> = {
+  polite: undefined,
+  assertive: undefined,
+};
 
 /**
  * Announces a status message to assistive technology via a centralized live region
@@ -12,19 +14,11 @@ let assertiveTimer: ReturnType<typeof setTimeout> | undefined;
  */
 export function announce(message: string, priority: "polite" | "assertive" = "polite") {
   if (!message) return;
-  if (priority === "assertive") {
-    clearTimeout(assertiveTimer);
-    setAssertiveText("");
-    assertiveTimer = setTimeout(() => {
-      setAssertiveText(message);
-    }, 20);
-    return;
-  }
-
-  clearTimeout(politeTimer);
-  setPoliteText("");
-  politeTimer = setTimeout(() => {
-    setPoliteText(message);
+  const setTarget = priority === "assertive" ? setAssertiveText : setPoliteText;
+  clearTimeout(timers[priority]);
+  setTarget("");
+  timers[priority] = setTimeout(() => {
+    setTarget(message);
   }, 20);
 }
 

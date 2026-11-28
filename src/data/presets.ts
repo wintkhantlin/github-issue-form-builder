@@ -6,7 +6,7 @@ import type {
   WorkspaceFile,
   YamlTemplateData,
 } from "../types/template";
-import { nextUid } from "../utils/yamlEngine";
+import { cloneFormBlock, nextUid } from "../utils/yamlEngine";
 
 function makeBlock(partial: Partial<FormBlock> & Pick<FormBlock, "type">): FormBlock {
   return {
@@ -450,12 +450,7 @@ export function cloneYamlData(data: YamlTemplateData): YamlTemplateData {
     labels: [...data.labels],
     projects: [...data.projects],
     assignees: [...data.assignees],
-    body: data.body.map((b) => ({
-      ...b,
-      uid: nextUid("blk"),
-      options: [...b.options],
-      checkboxOptions: b.checkboxOptions.map((c) => ({ ...c, id: nextUid("chk") })),
-    })),
+    body: data.body.map((b) => cloneFormBlock(b)),
   };
 }
 

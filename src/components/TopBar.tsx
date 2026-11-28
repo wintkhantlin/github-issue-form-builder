@@ -16,7 +16,12 @@ import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
 import PencilIcon from "lucide-solid/icons/pencil";
 import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import Button from "./ui/Button";
-import logoSvg from "../images/logo.svg";
+import logo28Png from "../images/logo-28.png";
+import logo56Png from "../images/logo-56.png";
+import logo84Png from "../images/logo-84.png";
+import logo28Webp from "../images/logo-28.webp";
+import logo56Webp from "../images/logo-56.webp";
+import logo84Webp from "../images/logo-84.webp";
 import { createImeGuard } from "../utils/ime";
 import { isMacPlatform, modKey } from "../utils/platform";
 import type { CanvasMode } from "./CanvasPane";
@@ -138,11 +143,22 @@ export default function TopBar(props: TopBarProps) {
       {/* Left: Brand + Templates + Multi-file Tabs */}
       <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 md:flex-initial">
         <div class="flex items-center gap-2 pr-2 border-r border-border-default shrink-0">
-          <img
-            src={logoSvg}
-            alt="GitHub Issue Form Builder"
-            class="h-7 w-7 rounded-md object-cover border border-border-default/80 dark:border-border-default shrink-0"
-          />
+          <picture>
+            <source
+              type="image/webp"
+              srcset={`${logo28Webp} 1x, ${logo56Webp} 2x, ${logo84Webp} 3x`}
+            />
+            <img
+              src={logo28Png}
+              srcset={`${logo28Png} 1x, ${logo56Png} 2x, ${logo84Png} 3x`}
+              alt="GitHub Issue Form Builder"
+              width="28"
+              height="28"
+              decoding="async"
+              fetchpriority="high"
+              class="h-7 w-7 rounded-md object-cover border border-border-default/80 dark:border-border-default shrink-0"
+            />
+          </picture>
           <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden md:inline 2xl:hidden truncate">
             Issue Form Builder
           </span>

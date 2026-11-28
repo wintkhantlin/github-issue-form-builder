@@ -1,4 +1,66 @@
+# Robots crawl policy for GitHub Issue Form Builder
+# Hosted at https://wintkhantlin.github.io/github-issue-form-builder/
+
+# Traditional Search Engines (allowed)
+User-agent: Googlebot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: Bingbot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: Applebot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+# AI Search & Assistant Citation Crawlers (allowed)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: GPTBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /github-issue-form-builder/404.html
+
+# Bulk / Unverified Training Scrapers (disallowed)
+User-agent: CCBot
+Disallow: /
+
+User-agent: Bytespider
+Disallow: /
+
+# Default rule for all other crawlers
 User-agent: *
 Allow: /
+Disallow: /github-issue-form-builder/404.html
 
 Sitemap: https://wintkhantlin.github.io/github-issue-form-builder/sitemap.xml

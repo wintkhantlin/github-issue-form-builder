@@ -36,6 +36,24 @@ export function dedupeSlug(base: string, existingIds: Set<string>): string {
   return `${clean}-${n}`;
 }
 
+export function usedBlockIds(blocks: FormBlock[], excludeIndex?: number): Set<string> {
+  return new Set(
+    blocks
+      .filter((b, idx) => idx !== excludeIndex && b.type !== "markdown" && b.id.trim())
+      .map((b) => b.id.trim().toLowerCase())
+  );
+}
+
+export function cloneFormBlock(block: FormBlock, idOverride?: string): FormBlock {
+  return {
+    ...block,
+    uid: nextUid("blk"),
+    id: idOverride ?? block.id,
+    options: [...block.options],
+    checkboxOptions: block.checkboxOptions.map((c) => ({ ...c, id: nextUid("chk") })),
+  };
+}
+
 export function createEmptyBlock(
   type: BlockType,
   index = 0,
@@ -86,9 +104,7 @@ export function createEmptyBlock(
 
   const preset = defaults[type];
   const baseLabel = preset.label || type;
-  const used = new Set(
-    existingBlocks.filter((b) => b.type !== "markdown" && b.id.trim()).map((b) => b.id.trim().toLowerCase())
-  );
+  const used = usedBlockIds(existingBlocks);
   const rawSlug = type === "markdown" ? "" : slugifyId(baseLabel, `${type}-${index + 1}`);
 
   return {

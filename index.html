@@ -36,6 +36,40 @@
         document.documentElement.classList.toggle("dark", isDark);
       } catch (e) {}
     </script>
+    <style>
+      /* Critical above-the-fold base & pre-hydration shell styles (non-blocking initial paint) */
+      :root { color-scheme: light dark; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        background-color: #ffffff;
+        color: #1f2328;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      html.dark, html.dark body {
+        background-color: #0d1117;
+        color: #e6edf3;
+      }
+      .gitg-seo-shell {
+        max-width: 760px;
+        margin: 40px auto;
+        padding: 24px;
+        line-height: 1.6;
+      }
+      .gitg-seo-shell h1 { font-size: 26px; font-weight: 700; margin: 0 0 12px; }
+      .gitg-seo-shell h2 { font-size: 18px; font-weight: 600; margin: 24px 0 8px; }
+      .gitg-seo-shell p, .gitg-seo-shell li { opacity: 0.88; }
+      .gitg-seo-shell code {
+        padding: 2px 6px;
+        border-radius: 4px;
+        background: rgba(127, 127, 127, 0.14);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.9em;
+      }
+      .gitg-seo-shell a { color: #0969da; }
+      html.dark .gitg-seo-shell a { color: #4493f8; }
+    </style>
 
     <title>GitHub Issue Form Builder — Visual Issue Template YAML Generator</title>
     <meta
@@ -192,18 +226,14 @@
   </head>
   <body>
     <div id="root">
-      <main style="max-width: 760px; margin: 40px auto; padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1f2328;">
-        <h1 style="font-size: 26px; font-weight: 700; margin-bottom: 12px;">
-          GitHub Issue Form Builder — Visual Issue Template YAML Generator
-        </h1>
-        <p style="font-size: 15px; color: #4b5563; margin-bottom: 20px;">
+      <main class="gitg-seo-shell">
+        <h1>GitHub Issue Form Builder — Visual Issue Template YAML Generator</h1>
+        <p>
           Design, reorder, test, and validate GitHub Issue Forms (<code>.github/ISSUE_TEMPLATE/*.yml</code>) visually without hand-writing YAML boilerplate. Export schema-valid YAML, preview <code>/issues/new/choose</code>, or download a ready-to-commit <code>.github</code> bundle.
         </p>
 
-        <h2 style="font-size: 18px; font-weight: 600; margin-top: 24px; margin-bottom: 8px;">
-          Key Features
-        </h2>
-        <ul style="padding-left: 20px; color: #374151; margin-bottom: 20px;">
+        <h2>Key Features</h2>
+        <ul>
           <li>Two-pane workspace mirroring GitHub's native Issue Form interface</li>
           <li>Real-time schema validation for field IDs, dropdown defaults, and required constraints</li>
           <li>Interactive Test mode to simulate contributor submissions before shipping</li>
@@ -211,10 +241,8 @@
           <li>Zero-OAuth GitHub deep linking and one-click <code>.github.zip</code> export</li>
         </ul>
 
-        <h2 style="font-size: 18px; font-weight: 600; margin-top: 24px; margin-bottom: 8px;">
-          Supported GitHub Issue Form Field Types
-        </h2>
-        <ul style="padding-left: 20px; color: #374151; margin-bottom: 20px;">
+        <h2>Supported GitHub Issue Form Field Types</h2>
+        <ul>
           <li><strong>markdown</strong> — Notices, triage banners, and contributor guidelines</li>
           <li><strong>input</strong> — Single-line text inputs with optional <code>min_length</code> validation</li>
           <li><strong>textarea</strong> — Multi-line prose or syntax-highlighted code blocks</li>
@@ -223,7 +251,7 @@
           <li><strong>upload</strong> — Screenshot, log, and archive attachments</li>
         </ul>
 
-        <p style="font-size: 13px; color: #57606a;">
+        <p style="font-size: 13px;">
           Open source by <a href="https://wintkhantlin.com">Wint Khant Lin</a> ·
           <a href="https://github.com/wintkhantlin/github-issue-form-builder">View source on GitHub</a>
         </p>

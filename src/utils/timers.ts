@@ -34,10 +34,15 @@ export function createCopyFeedback(durationMs = 1800) {
   const [copied, setCopied] = createSignal(false);
   const timeout = createTimeout();
 
-  const copyText = async (text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    timeout.schedule(() => setCopied(false), durationMs);
+  const copyText = async (text: string): Promise<boolean> => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      timeout.schedule(() => setCopied(false), durationMs);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   return [copied, copyText] as const;
