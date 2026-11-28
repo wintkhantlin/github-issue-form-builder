@@ -520,19 +520,23 @@ const App: Component = () => {
     const removed = activeFile().yaml.body[index];
     if (!removed) return;
     const label = removed.label.trim() || removed.type;
-    const currentBody = activeFile().yaml.body;
     handleUpdateYaml((prev) => ({
       ...prev,
       body: prev.body.filter((_, i) => i !== index),
     }));
     if (selectedBlockUid() === removed.uid) {
-      const remaining = currentBody.filter((_, i) => i !== index);
-      const nextTarget = remaining[Math.min(index, remaining.length - 1)];
-      if (nextTarget) {
-        selectBlock(nextTarget.uid);
-      } else {
-        selectBlock(null);
-      }
+      selectBlock(null);
+    }
+    if (hoveredBlockUid() === removed.uid) {
+      setHoveredBlockUid(null);
+    }
+    // Clear DOM focus inside the canvas so Solid <Index> DOM reuse does not
+    // leave :focus / :focus-within on the card that slides into this slot.
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest("[data-canvas-dropzone]")
+    ) {
+      document.activeElement.blur();
     }
     showUndoToast(`Removed “${label}”`);
     requestAnimationFrame(runValidationNow);
@@ -889,15 +893,8 @@ const App: Component = () => {
 
       if (e.key === "Escape") {
         if (popups.hasPopups()) {
-          const top = popups.top();
-          // Mobile drawer isn't a native <dialog>, so handle Escape manually
-          if (top === "mobileInspector") {
-            e.preventDefault();
-            popups.pop();
-            return;
-          }
-          // Native <dialog> popups receive Escape from the browser top layer,
-          // firing their "close" handler which invokes onClose() -> popups.remove(id).
+          e.preventDefault();
+          popups.pop();
           return;
         }
         if (selectedBlockUid()) {

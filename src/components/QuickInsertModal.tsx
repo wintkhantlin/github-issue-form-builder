@@ -200,13 +200,14 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       {...({ closedby: "any" } as Record<string, string>)}
       onKeyDown={handlePaletteKeyDown}
       onMouseDown={(e) => {
-        // Keep keyboard focus anchored in the search input when interacting inside palette
-        if (e.target !== inputRef) {
+        // Keep keyboard focus anchored in the search input when interacting inside palette,
+        // without blocking clicks on the outer <dialog> backdrop.
+        if (e.target !== inputRef && e.target !== dialogRef) {
           e.preventDefault();
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-[360px] rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-[min(360px,calc(100vw-2rem))] rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
       <div class="px-3 py-2 border-b border-border-default flex items-center gap-2">
         <SearchIcon size={14} class="text-fg-muted shrink-0" />

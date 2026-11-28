@@ -36,7 +36,7 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-[360px] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-[min(360px,calc(100vw-2rem))] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       <div class="px-3.5 py-2.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
         <h1

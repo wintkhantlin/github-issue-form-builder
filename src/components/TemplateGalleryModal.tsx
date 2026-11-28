@@ -185,7 +185,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
       ref={dialogRef}
       aria-labelledby="gallery-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog gitg-dialog-flex w-full max-w-3xl max-h-[80vh] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-flex w-[min(768px,calc(100vw-2rem))] max-h-[80vh] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       {/* Header */}
       <div class="px-4 py-3 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">

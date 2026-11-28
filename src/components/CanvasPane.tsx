@@ -160,6 +160,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
           e.preventDefault();
           commitInlineEdit();
         } else if (e.key === "Escape") {
+          e.stopPropagation();
           setInlineEdit(null);
         }
       }}
@@ -940,6 +941,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 e.preventDefault();
                                 if (index < props.activeFile.yaml.body.length - 1)
                                   props.onMoveBlock(index, index + 1);
+                              } else if (
+                                e.target === e.currentTarget &&
+                                (e.key === "Delete" || e.key === "Backspace")
+                              ) {
+                                e.preventDefault();
+                                props.onDeleteBlock(index);
                               } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d") {
                                 const target = e.target as HTMLElement;
                                 if (
@@ -977,7 +984,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 onMouseDown={(e) => {
                                   e.stopPropagation();
                                 }}
-                                class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-1 px-1 py-0.5 rounded-md border border-border-default bg-canvas-overlay shadow-sm transition-opacity duration-150 ${
+                                class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-0.5 px-1 py-0.5 rounded-lg border border-border-default bg-canvas-overlay/95 backdrop-blur-sm shadow-md transition-opacity duration-150 ${
                                   isSelected()
                                     ? "opacity-100"
                                     : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -988,7 +995,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Drag to reorder"
                                   aria-label="Drag to reorder field"
                                   onPointerDown={(e) => reorder.startDrag(e, index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <GripVerticalIcon size={13} />
                                 </button>
@@ -1009,7 +1016,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     e.stopPropagation();
                                     props.onMoveBlock(index, index - 1);
                                   }}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 disabled:cursor-not-allowed disabled:pointer-events-none dark:text-fg-muted dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <ArrowUpIcon size={12} />
                                 </button>
@@ -1030,7 +1037,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     e.stopPropagation();
                                     props.onMoveBlock(index, index + 1);
                                   }}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 disabled:cursor-not-allowed disabled:pointer-events-none dark:text-fg-muted dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <ArrowDownIcon size={12} />
                                 </button>
@@ -1050,10 +1057,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     e.stopPropagation();
                                     props.onDuplicateBlock(index);
                                   }}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <CopyPlusIcon size={12} />
                                 </button>
+                                <div class="w-px h-3.5 bg-border-default mx-0.5" aria-hidden="true" />
                                 <button
                                   type="button"
                                   title="Delete field"
@@ -1068,9 +1076,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   }}
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    e.currentTarget.blur();
                                     props.onDeleteBlock(index);
                                   }}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <TrashIcon size={12} />
                                 </button>

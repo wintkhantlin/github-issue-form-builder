@@ -361,7 +361,7 @@ export default function TopBar(props: TopBarProps) {
           onClick={props.onOpenQuickInsert}
           title="Quick Insert & Commands (Cmd+K or /)"
           aria-label="Quick Insert and Commands (Cmd+K)"
-          class="hidden lg:inline-flex gap-1.5"
+          class="hidden md:inline-flex h-7 px-2 gap-1"
         >
           <CommandIcon size={12} />
           <span class="font-mono text-[11px] text-fg-muted">K</span>

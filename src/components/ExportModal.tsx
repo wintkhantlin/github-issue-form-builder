@@ -149,7 +149,7 @@ function ExportModalDialog(props: ExportModalProps) {
       ref={dialogRef}
       aria-labelledby="export-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-xl rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-[min(576px,calc(100vw-2rem))] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       <div class="px-4 py-3 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
