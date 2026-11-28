@@ -16,6 +16,7 @@ import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
 import PencilIcon from "lucide-solid/icons/pencil";
 import Button from "./ui/Button";
 import logoSvg from "../images/logo.svg";
+import { createImeGuard } from "../utils/ime";
 import type { CanvasMode } from "./CanvasPane";
 import type { FileKind, WorkspaceFile } from "../types/template";
 
@@ -45,6 +46,7 @@ interface TopBarProps {
 }
 
 export default function TopBar(props: TopBarProps) {
+  const ime = createImeGuard();
   const [editingId, setEditingId] = createSignal<string | null>(null);
   const [draftName, setDraftName] = createSignal("");
   const fileTabRefs: HTMLButtonElement[] = [];
@@ -76,8 +78,13 @@ export default function TopBar(props: TopBarProps) {
     { id: "chooser", label: "Chooser" },
   ];
 
-  const handleFileTabKeyDown = (e: KeyboardEvent, idx: number) => {
-    const total = props.files.length;
+  const handleRovingTabKeyDown = (
+    e: KeyboardEvent,
+    idx: number,
+    total: number,
+    onSelect: (nextIdx: number) => void,
+    refs: HTMLButtonElement[]
+  ) => {
     if (total === 0) return;
     let nextIdx = -1;
     if (e.key === "ArrowRight") nextIdx = (idx + 1) % total;
@@ -86,26 +93,33 @@ export default function TopBar(props: TopBarProps) {
     else if (e.key === "End") nextIdx = total - 1;
     if (nextIdx >= 0) {
       e.preventDefault();
-      const targetFile = props.files[nextIdx];
-      if (targetFile) {
-        props.onSelectFile(targetFile.id);
-        fileTabRefs[nextIdx]?.focus();
-      }
+      onSelect(nextIdx);
+      refs[nextIdx]?.focus();
     }
+  };
+
+  const handleFileTabKeyDown = (e: KeyboardEvent, idx: number) => {
+    handleRovingTabKeyDown(
+      e,
+      idx,
+      props.files.length,
+      (nextIdx) => {
+        const targetFile = props.files[nextIdx];
+        if (targetFile) props.onSelectFile(targetFile.id);
+      },
+      fileTabRefs
+    );
   };
 
   const handleModeTabKeyDown = (e: KeyboardEvent, idx: number) => {
     const list = modes();
-    let nextIdx = -1;
-    if (e.key === "ArrowRight") nextIdx = (idx + 1) % list.length;
-    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + list.length) % list.length;
-    else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = list.length - 1;
-    if (nextIdx >= 0) {
-      e.preventDefault();
-      props.onModeChange(list[nextIdx].id);
-      modeTabRefs[nextIdx]?.focus();
-    }
+    handleRovingTabKeyDown(
+      e,
+      idx,
+      list.length,
+      (nextIdx) => props.onModeChange(list[nextIdx].id),
+      modeTabRefs
+    );
   };
 
   return (
@@ -183,9 +197,14 @@ export default function TopBar(props: TopBarProps) {
                         value={draftName()}
                         autofocus
                         onInput={(e) => setDraftName(e.currentTarget.value)}
+                        onCompositionEnd={ime.onCompositionEnd}
                         onBlur={() => commitRename(file.id)}
                         onKeyDown={(e) => {
-                          if (e.key === "Enter") commitRename(file.id);
+                          if (e.key === "Enter") {
+                            if (e.isComposing || ime.isConfirming(e)) return;
+                            e.preventDefault();
+                            commitRename(file.id);
+                          }
                           if (e.key === "Escape") setEditingId(null);
                         }}
                         class="w-28 bg-transparent border-b border-[#0969da] outline-none text-[12px] font-mono text-[#1f2328] dark:text-[#f0f6fc]"

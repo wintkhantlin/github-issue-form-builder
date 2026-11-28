@@ -24,6 +24,8 @@ import CreatorCredit from "./CreatorCredit";
 import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
 import { COMMON_RENDER_LANGUAGES } from "../utils/validator";
 import { dedupeSlug, nextUid, slugifyId } from "../utils/yamlEngine";
+import { createImeGuard } from "../utils/ime";
+import { createReorderDrag } from "../utils/reorderDrag";
 import type { CanvasMode } from "./CanvasPane";
 import type {
   BlockType,
@@ -76,6 +78,7 @@ interface InspectorRailProps {
 }
 
 export default function InspectorRail(props: InspectorRailProps) {
+  const ime = createImeGuard();
   const [advancedOpen, setAdvancedOpen] = createSignal(false);
   const [triageOpen, setTriageOpen] = createSignal(false);
   const [labelsOpen, setLabelsOpen] = createSignal(false);
@@ -108,58 +111,10 @@ export default function InspectorRail(props: InspectorRailProps) {
   });
 
   // Outline pointer drag-to-reorder state
-  const [outlineDragFrom, setOutlineDragFrom] = createSignal<number | null>(null);
-  const [outlineDropSlot, setOutlineDropSlot] = createSignal<number | null>(null);
-  const outlineRowRefs = new Map<number, HTMLElement>();
-
-  const startOutlineDrag = (e: PointerEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const total = props.file.yaml.body.length;
-    const midpoints: number[] = [];
-    for (let i = 0; i < total; i++) {
-      const el = outlineRowRefs.get(i);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        midpoints.push(rect.top + rect.height / 2);
-      } else {
-        midpoints.push(Infinity);
-      }
-    }
-    setOutlineDragFrom(index);
-    setOutlineDropSlot(index);
-
-    const onMove = (ev: PointerEvent) => {
-      let nextSlot = total;
-      for (let i = 0; i < midpoints.length; i++) {
-        if (ev.clientY < midpoints[i]) {
-          nextSlot = i;
-          break;
-        }
-      }
-      if (outlineDropSlot() !== nextSlot) {
-        setOutlineDropSlot(nextSlot);
-      }
-    };
-
-    const onUp = () => {
-      const from = outlineDragFrom();
-      const slot = outlineDropSlot();
-      if (from !== null && slot !== null && slot !== from && slot !== from + 1) {
-        const targetIndex = slot > from ? slot - 1 : slot;
-        props.onMoveBlock(from, targetIndex);
-      }
-      setOutlineDragFrom(null);
-      setOutlineDropSlot(null);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  };
+  const outlineDrag = createReorderDrag(
+    () => props.file.yaml.body.length,
+    (from, to) => props.onMoveBlock(from, to)
+  );
 
   const selectedIndex = createMemo(() => {
     if (!props.selectedBlockUid || props.file.kind !== "yaml") return -1;
@@ -209,33 +164,26 @@ export default function InspectorRail(props: InspectorRailProps) {
     return all.filter((l) => l.name.toLowerCase().includes(q));
   });
 
-  const toggleLabel = (name: string) => {
+  const updateLabels = (updater: (labels: string[]) => string[]) => {
     if (props.file.kind === "yaml") {
-      const has = props.file.yaml.labels.includes(name);
-      props.onUpdateYaml((prev) => ({
-        ...prev,
-        labels: has ? prev.labels.filter((l) => l !== name) : [...prev.labels, name],
-      }));
+      props.onUpdateYaml((prev) => ({ ...prev, labels: updater(prev.labels) }));
     } else if (props.file.kind === "markdown") {
-      const has = props.file.markdown.labels.includes(name);
-      props.onUpdateMarkdown((prev) => ({
-        ...prev,
-        labels: has ? prev.labels.filter((l) => l !== name) : [...prev.labels, name],
-      }));
+      props.onUpdateMarkdown((prev) => ({ ...prev, labels: updater(prev.labels) }));
     }
     props.onValidationTrigger();
+  };
+
+  const toggleLabel = (name: string) => {
+    updateLabels((labels) =>
+      labels.includes(name) ? labels.filter((l) => l !== name) : [...labels, name]
+    );
   };
 
   const addCustomLabel = () => {
     const val = customLabel().trim();
     if (!val) return;
-    if (props.file.kind === "yaml" && !props.file.yaml.labels.includes(val)) {
-      props.onUpdateYaml((prev) => ({ ...prev, labels: [...prev.labels, val] }));
-    } else if (props.file.kind === "markdown" && !props.file.markdown.labels.includes(val)) {
-      props.onUpdateMarkdown((prev) => ({ ...prev, labels: [...prev.labels, val] }));
-    }
+    updateLabels((labels) => (labels.includes(val) ? labels : [...labels, val]));
     setCustomLabel("");
-    props.onValidationTrigger();
   };
 
   const dropdownInputRefs: HTMLInputElement[] = [];
@@ -668,6 +616,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                   aria-label={`Option ${optIdx + 1}`}
                                   placeholder="Option label"
                                   onBlur={() => props.onValidationTrigger()}
+                                  onCompositionEnd={ime.onCompositionEnd}
                                   onInput={(e) => {
                                     const val = e.currentTarget.value;
                                     updateSelectedBlock((b) => ({
@@ -677,6 +626,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                   }}
                                   onKeyDown={(e) => {
                                     if (e.key === "Enter") {
+                                      if (e.isComposing || ime.isConfirming(e)) return;
                                       e.preventDefault();
                                       const insertAt = optIdx + 1;
                                       updateSelectedBlock((b) => {
@@ -773,6 +723,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 aria-label={`Checkbox row ${optIdx + 1}`}
                                 placeholder="Markdown supported (e.g. [CoC](url))"
                                 onBlur={() => props.onValidationTrigger()}
+                                onCompositionEnd={ime.onCompositionEnd}
                                 onInput={(e) => {
                                   const val = e.currentTarget.value;
                                   updateSelectedBlock((b) => ({
@@ -784,6 +735,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 }}
                                 onKeyDown={(e) => {
                                   if (e.key === "Enter") {
+                                    if (e.isComposing || ime.isConfirming(e)) return;
                                     e.preventDefault();
                                     const insertAt = optIdx + 1;
                                     updateSelectedBlock((b) => {
@@ -1390,9 +1342,11 @@ export default function InspectorRail(props: InspectorRailProps) {
                             class="h-7 text-xs"
                             placeholder="Add custom label..."
                             value={customLabel()}
+                            onCompositionEnd={ime.onCompositionEnd}
                             onInput={(e) => setCustomLabel(e.currentTarget.value)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") {
+                                if (e.isComposing || ime.isConfirming(e)) return;
                                 e.preventDefault();
                                 addCustomLabel();
                               }
@@ -1651,11 +1605,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-0.5">
                     <Index each={props.file.yaml.body}>
                       {(blk, idx) => {
-                        const showLineBefore = () =>
-                          outlineDragFrom() !== null &&
-                          outlineDropSlot() === idx &&
-                          outlineDropSlot() !== outlineDragFrom() &&
-                          outlineDropSlot() !== outlineDragFrom()! + 1;
+                        const showLineBefore = () => outlineDrag.isDropIndicatorAt(idx);
                         const isSelected = () => props.selectedBlockUid === blk().uid;
                         return (
                           <>
@@ -1663,9 +1613,9 @@ export default function InspectorRail(props: InspectorRailProps) {
                               <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
                             </Show>
                             <div
-                              ref={(el) => outlineRowRefs.set(idx, el)}
+                              ref={(el) => outlineDrag.setItemRef(idx, el)}
                               class={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs transition-colors ${
-                                outlineDragFrom() === idx
+                                outlineDrag.dragFrom() === idx
                                   ? "opacity-40 bg-[#eaeef2] dark:bg-[#21262d]"
                                   : isSelected()
                                     ? "bg-[#ddf4ff]/70 dark:bg-[#1f6feb]/15"
@@ -1676,7 +1626,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 type="button"
                                 title="Drag to reorder"
                                 aria-label={`Drag to reorder ${blk().label || blk().type}`}
-                                onPointerDown={(e) => startOutlineDrag(e, idx)}
+                                onPointerDown={(e) => outlineDrag.startDrag(e, idx)}
                                 class="p-1 text-[#59636e] dark:text-[#8b949e] opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
                               >
                                 <GripVerticalIcon size={12} />
@@ -1707,13 +1657,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         );
                       }}
                     </Index>
-                    <Show
-                      when={
-                        outlineDragFrom() !== null &&
-                        outlineDropSlot() === props.file.yaml.body.length &&
-                        outlineDropSlot() !== outlineDragFrom()! + 1
-                      }
-                    >
+                    <Show when={outlineDrag.isDropIndicatorAt(props.file.yaml.body.length)}>
                       <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
                     </Show>
                   </div>

@@ -13,7 +13,8 @@ import Select from "./ui/Select";
 import { serializeWorkspaceFile } from "../utils/yamlEngine";
 import { buildZipBlob } from "../utils/zipBuilder";
 import { encodeDraftHash } from "../utils/shareHash";
-import { useDialogFocusTrap } from "../utils/focusTrap";
+import { useModalDialog } from "../utils/focusTrap";
+import { createCopyFeedback } from "../utils/timers";
 import type { ExportTarget, ValidationIssue, WorkspaceFile } from "../types/template";
 
 interface ExportModalProps {
@@ -33,14 +34,14 @@ export default function ExportModal(props: ExportModalProps) {
 }
 
 function ExportModalDialog(props: ExportModalProps) {
-  let dialogRef: HTMLDivElement | undefined;
-  useDialogFocusTrap(() => dialogRef, props.onClose);
+  let dialogRef: HTMLDialogElement | undefined;
+  useModalDialog(() => dialogRef, props.onClose);
 
   const [modalTab, setModalTab] = createSignal<"ship" | "prefill">("ship");
   const [target, setTarget] = createSignal<ExportTarget>("issue");
-  const [copiedCode, setCopiedCode] = createSignal(false);
-  const [copiedShare, setCopiedShare] = createSignal(false);
-  const [copiedPrefill, setCopiedPrefill] = createSignal(false);
+  const [copiedCode, copyCode] = createCopyFeedback(1800);
+  const [copiedShare, copyShare] = createCopyFeedback(2000);
+  const [copiedPrefill, copyPrefill] = createCopyFeedback(1800);
   const [repoError, setRepoError] = createSignal<string | null>(null);
   const [repoSlug, setRepoSlug] = createSignal(
     localStorage.getItem("gitg:last-repo") || ""
@@ -96,11 +97,7 @@ function ExportModalDialog(props: ExportModalProps) {
     return `https://github.com/${slug}/issues/new?${params.toString()}`;
   });
 
-  const handleCopyCode = async () => {
-    await navigator.clipboard.writeText(code());
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 1800);
-  };
+  const handleCopyCode = () => copyCode(code());
 
   const handleDownloadZip = () => {
     const folder = target() === "discussion" ? ".github/DISCUSSION_TEMPLATE" : ".github/ISSUE_TEMPLATE";
@@ -129,16 +126,10 @@ function ExportModalDialog(props: ExportModalProps) {
     });
     const shareUrl = `${window.location.origin}${window.location.pathname}${hash}`;
     window.history.replaceState(null, "", hash);
-    await navigator.clipboard.writeText(shareUrl);
-    setCopiedShare(true);
-    setTimeout(() => setCopiedShare(false), 2000);
+    await copyShare(shareUrl);
   };
 
-  const handleCopyPrefill = async () => {
-    await navigator.clipboard.writeText(prefillUrl());
-    setCopiedPrefill(true);
-    setTimeout(() => setCopiedPrefill(false), 1800);
-  };
+  const handleCopyPrefill = () => copyPrefill(prefillUrl());
 
   const handleOpenDeepLink = (e: MouseEvent) => {
     if (!isRepoValid()) {
@@ -150,27 +141,20 @@ function ExportModalDialog(props: ExportModalProps) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="export-modal-title"
-      class="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
-      }}
+      {...({ closedby: "any" } as Record<string, string>)}
+      class="gitg-dialog w-full max-w-2xl rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div
-        ref={dialogRef}
-        class="animate-modal-in w-full max-w-2xl rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
-      >
-        <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2
-              id="export-modal-title"
-              class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
-            >
-              Export & Ship to GitHub
-            </h2>
+      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            id="export-modal-title"
+            class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+          >
+            Export & Ship to GitHub
+          </h1>
             <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
               Target path:{" "}
               <code class="font-mono text-[11px] bg-[#eaeef2] dark:bg-[#21262d] px-1.5 py-0.5 rounded">
@@ -505,7 +489,6 @@ function ExportModalDialog(props: ExportModalProps) {
             </div>
           </Show>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

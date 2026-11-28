@@ -1,5 +1,6 @@
 import { createSignal, For } from "solid-js";
 import XIcon from "lucide-solid/icons/x";
+import { createImeGuard } from "../../utils/ime";
 
 interface ChipInputProps {
   id?: string;
@@ -20,6 +21,7 @@ const LABEL_COLORS: Record<string, string> = {
 };
 
 export default function ChipInput(props: ChipInputProps) {
+  const ime = createImeGuard();
   const [draft, setDraft] = createSignal("");
 
   const addChip = (raw: string) => {
@@ -75,6 +77,7 @@ export default function ChipInput(props: ChipInputProps) {
         type="text"
         value={draft()}
         placeholder={props.values.length === 0 ? props.placeholder : "Add..."}
+        onCompositionEnd={ime.onCompositionEnd}
         onInput={(e) => {
           const v = e.currentTarget.value;
           if (v.includes(",")) {
@@ -85,6 +88,7 @@ export default function ChipInput(props: ChipInputProps) {
         }}
         onKeyDown={(e) => {
           if (e.key === "Enter") {
+            if (e.isComposing || ime.isConfirming(e)) return;
             e.preventDefault();
             addChip(draft());
           } else if (e.key === "Backspace" && !draft() && props.values.length > 0) {

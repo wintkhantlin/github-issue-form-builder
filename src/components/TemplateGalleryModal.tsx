@@ -15,7 +15,8 @@ import {
   parseYamlToTemplateData,
   resolveGitHubRawUrl,
 } from "../utils/yamlEngine";
-import { useDialogFocusTrap } from "../utils/focusTrap";
+import { useModalDialog } from "../utils/focusTrap";
+import { createImeGuard } from "../utils/ime";
 import type { PresetCategory, PresetTemplate, WorkspaceFile } from "../types/template";
 
 interface TemplateGalleryModalProps {
@@ -41,8 +42,9 @@ export default function TemplateGalleryModal(props: TemplateGalleryModalProps) {
 }
 
 function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
-  let dialogRef: HTMLDivElement | undefined;
-  useDialogFocusTrap(() => dialogRef, props.onClose);
+  let dialogRef: HTMLDialogElement | undefined;
+  useModalDialog(() => dialogRef, props.onClose);
+  const ime = createImeGuard();
 
   const [category, setCategory] = createSignal<PresetCategory>("all");
   const [importInput, setImportInput] = createSignal("");
@@ -179,28 +181,21 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="gallery-modal-title"
-      class="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
-      }}
+      {...({ closedby: "any" } as Record<string, string>)}
+      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div
-        ref={dialogRef}
-        class="animate-modal-in w-full max-w-4xl max-h-[88vh] flex flex-col rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
-      >
-        {/* Header */}
-        <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2
-              id="gallery-modal-title"
-              class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
-            >
-              Start from a Template
-            </h2>
+      {/* Header */}
+      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1
+            id="gallery-modal-title"
+            class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+          >
+            Start from a Template
+          </h1>
             <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
               Pick a GitHub-validated preset or import an existing{" "}
               <code class="font-mono text-[11px]">.yml</code> /{" "}
@@ -260,13 +255,18 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                     class="pl-8 font-mono text-xs"
                     placeholder="Already have a template? Paste raw YAML, Markdown, or a GitHub file URL..."
                     value={importInput()}
+                    onCompositionEnd={ime.onCompositionEnd}
                     onInput={(e) => {
                       const val = e.currentTarget.value;
                       if (val.includes("\n")) setImportExpanded(true);
                       setImportInput(val);
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === "Enter") handleImportSubmit();
+                      if (e.key === "Enter") {
+                        if (e.isComposing || ime.isConfirming(e)) return;
+                        e.preventDefault();
+                        handleImportSubmit();
+                      }
                     }}
                   />
                 }
@@ -389,7 +389,6 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
             </For>
           </div>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

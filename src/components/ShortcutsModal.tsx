@@ -1,7 +1,7 @@
 import { For, Show } from "solid-js";
 import XIcon from "lucide-solid/icons/x";
 import Button from "./ui/Button";
-import { useDialogFocusTrap } from "../utils/focusTrap";
+import { useModalDialog } from "../utils/focusTrap";
 
 interface ShortcutsModalProps {
   open: boolean;
@@ -28,34 +28,27 @@ export default function ShortcutsModal(props: ShortcutsModalProps) {
 }
 
 function ShortcutsModalDialog(props: { onClose: () => void }) {
-  let dialogRef: HTMLDivElement | undefined;
-  useDialogFocusTrap(() => dialogRef, props.onClose);
+  let dialogRef: HTMLDialogElement | undefined;
+  useModalDialog(() => dialogRef, props.onClose);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
-      class="animate-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
-      }}
+      {...({ closedby: "any" } as Record<string, string>)}
+      class="gitg-dialog w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div
-        ref={dialogRef}
-        class="animate-modal-in w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
-      >
-        <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between">
-          <h2
-            id="shortcuts-modal-title"
-            class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
-          >
-            Keyboard Shortcuts & GitHub Template Guide
-          </h2>
-          <Button variety="icon" aria-label="Close shortcuts dialog" onClick={props.onClose}>
-            <XIcon size={16} />
-          </Button>
-        </div>
+      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between">
+        <h1
+          id="shortcuts-modal-title"
+          class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+        >
+          Keyboard Shortcuts & GitHub Template Guide
+        </h1>
+        <Button variety="icon" autofocus aria-label="Close shortcuts dialog" onClick={props.onClose}>
+          <XIcon size={16} />
+        </Button>
+      </div>
 
         <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
           <div class="divide-y divide-[#eaeef2] dark:divide-[#21262d] border border-[#d1d9e0] dark:border-[#30363d] rounded-lg overflow-hidden">
@@ -98,7 +91,6 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
             </p>
           </div>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

@@ -7,6 +7,45 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
 }
 
+:root {
+  color-scheme: light dark;
+  --canvas-bg: #ffffff;
+  --canvas-fg: #1f2328;
+  --selection-bg: rgba(9, 105, 218, 0.2);
+  --scrollbar-thumb: #6e7781;
+  --scrollbar-track: transparent;
+
+  @media (prefers-color-scheme: dark) {
+    --canvas-bg: #0d1117;
+    --canvas-fg: #f0f6fc;
+    --selection-bg: rgba(56, 139, 253, 0.35);
+    --scrollbar-thumb: #8b949e;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+    --canvas-bg: #ffffff;
+    --canvas-fg: #1f2328;
+    --selection-bg: rgba(9, 105, 218, 0.2);
+    --scrollbar-thumb: #6e7781;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+    --canvas-bg: #0d1117;
+    --canvas-fg: #f0f6fc;
+    --selection-bg: rgba(56, 139, 253, 0.35);
+    --scrollbar-thumb: #8b949e;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --canvas-bg: light-dark(#ffffff, #0d1117);
+    --canvas-fg: light-dark(#1f2328, #f0f6fc);
+    --selection-bg: light-dark(rgba(9, 105, 218, 0.2), rgba(56, 139, 253, 0.35));
+    --scrollbar-thumb: light-dark(#6e7781, #8b949e);
+  }
+}
+
 @layer base {
   html,
   body,
@@ -15,50 +54,137 @@
   }
 
   body {
-    background-color: #ffffff;
-    color: #1f2328;
+    background-color: var(--canvas-bg);
+    color: var(--canvas-fg);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  html.dark body {
-    background-color: #0d1117;
-    color: #f0f6fc;
-  }
-
   ::selection {
-    background-color: rgba(9, 105, 218, 0.2);
-  }
-
-  html.dark ::selection {
-    background-color: rgba(56, 139, 253, 0.35);
+    background-color: var(--selection-bg);
   }
 }
 
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+/* Subtle Primer scrollbars (standard CSS first, WebKit fallback gated) */
+:root,
+* {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
 }
+
 .no-scrollbar {
-  -ms-overflow-style: none;
   scrollbar-width: none;
 }
 
-/* Subtle Primer scrollbars */
-*::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+@supports not (scrollbar-color: auto) {
+  :root,
+  * {
+    scrollbar-width: auto;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb);
+  }
 }
-*::-webkit-scrollbar-track {
+
+/* Native Modal Dialogs (Top Layer) */
+dialog.gitg-dialog {
+  margin: auto;
+  padding: 0;
   background: transparent;
+  color: inherit;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100dvh - 2rem);
+  opacity: 0;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
 }
-*::-webkit-scrollbar-thumb {
-  background-color: rgba(140, 149, 159, 0.35);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+
+dialog.gitg-dialog[open] {
+  opacity: 1;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
-*::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(140, 149, 159, 0.55);
+
+dialog.gitg-dialog.gitg-dialog-flex[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.gitg-dialog.gitg-dialog-top {
+  margin-top: 14vh;
+  margin-bottom: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.gitg-dialog {
+    transform: translateY(8px) scale(0.98);
+  }
+  dialog.gitg-dialog[open] {
+    transform: translateY(0) scale(1);
+
+    @starting-style {
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+}
+
+dialog.gitg-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.gitg-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  transition-property: background-color, display, overlay;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog.gitg-dialog[open]::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+
+  @starting-style {
+    background-color: rgba(0, 0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.gitg-dialog,
+  dialog.gitg-dialog::backdrop {
+    transition-duration: 0.01ms;
+  }
 }
 
 /* ==================== Motion System (Operate Mode) ==================== */

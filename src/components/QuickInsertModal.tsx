@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import SearchIcon from "lucide-solid/icons/search";
 import LayoutGridIcon from "lucide-solid/icons/layout-grid";
 import UploadIcon from "lucide-solid/icons/upload";
@@ -6,7 +6,8 @@ import FileCodeIcon from "lucide-solid/icons/file-code";
 import EyeIcon from "lucide-solid/icons/eye";
 import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
 import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
-import { useDialogFocusTrap } from "../utils/focusTrap";
+import { useModalDialog } from "../utils/focusTrap";
+import { createImeGuard } from "../utils/ime";
 import type { CanvasMode } from "./CanvasPane";
 import type { BlockType, WorkspaceFile } from "../types/template";
 
@@ -42,22 +43,15 @@ export default function QuickInsertModal(props: QuickInsertModalProps) {
 }
 
 function QuickInsertDialog(props: QuickInsertModalProps) {
-  let dialogRef: HTMLDivElement | undefined;
+  const ime = createImeGuard();
+  let dialogRef: HTMLDialogElement | undefined;
   let inputRef: HTMLInputElement | undefined;
   const optionRefs: HTMLButtonElement[] = [];
-  let executedCommand = false;
 
-  useDialogFocusTrap(() => dialogRef, props.onClose, {
-    shouldRestoreFocus: () => !executedCommand,
-  });
+  useModalDialog(() => dialogRef, props.onClose);
 
   const [query, setQuery] = createSignal("");
   const [cursor, setCursor] = createSignal(0);
-
-  createEffect(() => {
-    setQuery("");
-    setCursor(0);
-  });
 
   const allItems = createMemo<CommandItem[]>(() => {
     const list: CommandItem[] = [];
@@ -150,7 +144,6 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
   };
 
   const runItem = (item: CommandItem) => {
-    executedCommand = true;
     props.onClose();
     item.action();
   };
@@ -179,6 +172,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       setCursor(last);
       scrollOptionIntoView(last);
     } else if (e.key === "Enter") {
+      if (e.isComposing || ime.isConfirming(e)) return;
       e.preventDefault();
       const target = items[cursor()];
       if (target) runItem(target);
@@ -186,56 +180,51 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-label="Quick Insert Command Palette"
-      class="animate-backdrop-in fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/45"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) props.onClose();
+      {...({ closedby: "any" } as Record<string, string>)}
+      onKeyDown={handlePaletteKeyDown}
+      onMouseDown={(e) => {
+        // Keep keyboard focus anchored in the search input when interacting inside palette
+        if (e.target !== inputRef) {
+          e.preventDefault();
+          inputRef?.focus({ preventScroll: true });
+        }
       }}
+      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
-      <div
-        ref={dialogRef}
-        onKeyDown={handlePaletteKeyDown}
-        onMouseDown={(e) => {
-          // Keep keyboard focus anchored in the search input when interacting inside palette
-          if (e.target !== inputRef) {
-            e.preventDefault();
-            inputRef?.focus({ preventScroll: true });
-          }
-        }}
-        class="animate-modal-in w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-2xl overflow-hidden"
-      >
-        <div class="px-3.5 py-2.5 border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center gap-2.5">
-          <SearchIcon size={15} class="text-[#59636e] dark:text-[#8b949e] shrink-0" />
-          <input
-            ref={inputRef}
-            type="text"
-            data-autofocus
-            role="combobox"
-            aria-expanded="true"
-            aria-autocomplete="list"
-            aria-controls="quick-insert-listbox"
-            aria-activedescendant={activeOptionId()}
-            aria-label="Search commands, blocks, and files"
-            value={query()}
-            placeholder="Insert block, switch mode or file, or run action..."
-            onInput={(e) => {
-              setQuery(e.currentTarget.value);
-              setCursor(0);
-            }}
-            class="flex-1 bg-transparent text-sm text-[#1f2328] dark:text-[#f0f6fc] placeholder:text-[#59636e] dark:placeholder:text-[#8b949e] outline-none"
-          />
-          <button
-            type="button"
-            tabIndex={-1}
-            onClick={props.onClose}
-            class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#d1d9e0] dark:border-[#30363d] text-[#59636e] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] cursor-pointer"
-          >
-            ESC
-          </button>
-        </div>
+      <div class="px-3.5 py-2.5 border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center gap-2.5">
+        <SearchIcon size={15} class="text-[#59636e] dark:text-[#8b949e] shrink-0" />
+        <input
+          ref={inputRef}
+          type="text"
+          autofocus
+          role="combobox"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls="quick-insert-listbox"
+          aria-activedescendant={activeOptionId()}
+          aria-label="Search commands, blocks, and files"
+          value={query()}
+          placeholder="Insert block, switch mode or file, or run action..."
+          onCompositionEnd={ime.onCompositionEnd}
+          onInput={(e) => {
+            setQuery(e.currentTarget.value);
+            setCursor(0);
+          }}
+          class="flex-1 bg-transparent text-sm text-[#1f2328] dark:text-[#f0f6fc] placeholder:text-[#59636e] dark:placeholder:text-[#8b949e] outline-none"
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          aria-label="Close quick insert palette"
+          onClick={props.onClose}
+          class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#d1d9e0] dark:border-[#30363d] text-[#59636e] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] cursor-pointer"
+        >
+          ESC
+        </button>
+      </div>
 
         <div
           id="quick-insert-listbox"
@@ -295,7 +284,6 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             </For>
           </Show>
         </div>
-      </div>
-    </div>
+    </dialog>
   );
 }

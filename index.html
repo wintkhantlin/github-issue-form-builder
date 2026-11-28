@@ -8,6 +8,25 @@
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var urlScheme = new URLSearchParams(window.location.search).get("theme");
+        var stored = localStorage.getItem("gitg:theme");
+        var override =
+          urlScheme === "light" || urlScheme === "dark"
+            ? urlScheme
+            : stored === "light" || stored === "dark"
+              ? stored
+              : null;
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.content = override || "light dark";
+        var isDark = override
+          ? override === "dark"
+          : window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.classList.toggle("dark", isDark);
+      } catch (e) {}
+    </script>
     <title>GitHub Issue Template Generator</title>
     <meta
       name="description"

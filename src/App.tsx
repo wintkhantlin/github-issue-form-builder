@@ -11,6 +11,7 @@ import { createDefaultWorkspace, createEmptyYamlData } from "./data/presets";
 import { validateWorkspaceFile } from "./utils/validator";
 import { decodeDraftHash } from "./utils/shareHash";
 import { prefersReducedMotion } from "./utils/focusTrap";
+import { createCopyFeedback, createTimeout } from "./utils/timers";
 import {
   createEmptyBlock,
   dedupeSlug,
@@ -38,12 +39,23 @@ import QuickInsertModal from "./components/QuickInsertModal";
 
 const MAX_HISTORY = 40;
 const STORAGE_KEY = "gitg:workspace-v2";
+const THEME_STORAGE_KEY = "gitg:theme";
+type ThemeScheme = "light" | "dark";
 
 function cloneFiles(files: WorkspaceFile[]): WorkspaceFile[] {
-  if (typeof structuredClone === "function") {
-    return structuredClone(files);
+  return structuredClone(files);
+}
+
+function readStoredThemeOverride(): ThemeScheme | null {
+  try {
+    const urlTheme = new URLSearchParams(window.location.search).get("theme");
+    if (urlTheme === "light" || urlTheme === "dark") return urlTheme;
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // ignore storage access errors
   }
-  return JSON.parse(JSON.stringify(files)) as WorkspaceFile[];
+  return null;
 }
 
 function loadInitialWorkspace(): { files: WorkspaceFile[]; activeId: string } {
@@ -81,20 +93,44 @@ const App: Component = () => {
   const [undoStack, setUndoStack] = createSignal<WorkspaceFile[][]>([]);
   const [redoStack, setRedoStack] = createSignal<WorkspaceFile[][]>([]);
 
-  // Theme state (Light / Dark GitHub parity)
-  const initialTheme = (): "light" | "dark" => {
-    return "light"; // TEMP: force light for screenshot
-  };
-  const [theme, setTheme] = createSignal<"light" | "dark">(initialTheme());
+  // Theme state (system default via prefers-color-scheme, plus optional localStorage override)
+  const colorSchemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+  const [systemTheme, setSystemTheme] = createSignal<ThemeScheme>(
+    colorSchemeMedia.matches ? "dark" : "light"
+  );
+  const [themeOverride, setThemeOverride] = createSignal<ThemeScheme | null>(
+    readStoredThemeOverride()
+  );
+  const theme = createMemo<ThemeScheme>(() => themeOverride() ?? systemTheme());
 
   createEffect(() => {
-    const t = theme();
-    document.documentElement.classList.toggle("dark", t === "dark");
-    localStorage.setItem("gitg:theme", t);
+    const override = themeOverride();
+    const resolved = theme();
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (meta) {
+      meta.content = override ?? "light dark";
+    }
+    document.documentElement.classList.toggle("dark", resolved === "dark");
   });
 
+  const handleToggleTheme = () => {
+    const target: ThemeScheme = theme() === "dark" ? "light" : "dark";
+    const sys: ThemeScheme = colorSchemeMedia.matches ? "dark" : "light";
+    try {
+      if (target === sys) {
+        localStorage.removeItem(THEME_STORAGE_KEY);
+        setThemeOverride(null);
+      } else {
+        localStorage.setItem(THEME_STORAGE_KEY, target);
+        setThemeOverride(target);
+      }
+    } catch {
+      setThemeOverride(target === sys ? null : target);
+    }
+  };
+
   // Debounced auto-save to localStorage (paused while previewing an unsaved #draft= link)
-  let saveTimer: number | undefined;
+  const saveTimeout = createTimeout();
   const flushWorkspaceToStorage = () => {
     if (viewingSharedDraft()) return;
     try {
@@ -116,14 +152,27 @@ const App: Component = () => {
       return;
     }
     setSaveStatus("saving");
-    if (saveTimer) window.clearTimeout(saveTimer);
-    saveTimer = window.setTimeout(flushWorkspaceToStorage, 450);
+    saveTimeout.schedule(flushWorkspaceToStorage, 450);
   });
 
+  let stopPaletteDrag: (() => void) | null = null;
+
   onMount(() => {
+    const onSystemThemeChange = (e: MediaQueryListEvent) => {
+      setSystemTheme(e.matches ? "dark" : "light");
+    };
+    const onStorageChange = (e: StorageEvent) => {
+      if (e.key !== THEME_STORAGE_KEY && e.key !== null) return;
+      const next = e.newValue === "light" || e.newValue === "dark" ? e.newValue : null;
+      setThemeOverride(next);
+    };
+    colorSchemeMedia.addEventListener("change", onSystemThemeChange);
+    window.addEventListener("storage", onStorageChange);
     window.addEventListener("beforeunload", flushWorkspaceToStorage);
     onCleanup(() => {
-      if (saveTimer) window.clearTimeout(saveTimer);
+      stopPaletteDrag?.();
+      colorSchemeMedia.removeEventListener("change", onSystemThemeChange);
+      window.removeEventListener("storage", onStorageChange);
       window.removeEventListener("beforeunload", flushWorkspaceToStorage);
     });
   });
@@ -143,15 +192,14 @@ const App: Component = () => {
   const [pulsingUid, setPulsingUid] = createSignal<string | null>(null);
   const [forceAdvancedSignal, setForceAdvancedSignal] = createSignal(0);
   const [forceAssigneesSignal, setForceAssigneesSignal] = createSignal(0);
-  const [copied, setCopied] = createSignal(false);
+  const [copied, copyCode] = createCopyFeedback(1800);
 
   // Slim bottom Undo toast (for deleted fields and closed tabs)
   const [undoToast, setUndoToast] = createSignal<{ message: string } | null>(null);
-  let undoToastTimer: number | undefined;
+  const undoToastTimeout = createTimeout();
   const showUndoToast = (message: string) => {
-    if (undoToastTimer) window.clearTimeout(undoToastTimer);
     setUndoToast({ message });
-    undoToastTimer = window.setTimeout(() => setUndoToast(null), 5000);
+    undoToastTimeout.schedule(() => setUndoToast(null), 5000);
   };
 
   // Pointer drag state for dragging blocks from Sidebar Palette onto Canvas
@@ -164,6 +212,7 @@ const App: Component = () => {
 
   const handleStartPaletteDrag = (type: BlockType, e: PointerEvent) => {
     e.preventDefault();
+    stopPaletteDrag?.();
     const startX = e.clientX;
     const startY = e.clientY;
     let dragging = false;
@@ -216,10 +265,15 @@ const App: Component = () => {
       setPaletteDrag({ type, clientX: ev.clientX, clientY: ev.clientY, targetSlot });
     };
 
-    const onUp = (ev: PointerEvent) => {
+    const cleanup = () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);
+      stopPaletteDrag = null;
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      cleanup();
 
       if (!dragging) {
         handleInsertBlock(type);
@@ -235,15 +289,16 @@ const App: Component = () => {
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onUp);
+    stopPaletteDrag = cleanup;
   };
 
-  let pulseTimer: number | undefined;
+  const pulseTimeout = createTimeout();
   const triggerPulse = (uid: string) => {
-    if (pulseTimer) window.clearTimeout(pulseTimer);
+    pulseTimeout.clear();
     setPulsingUid(null);
     requestAnimationFrame(() => {
       setPulsingUid(uid);
-      pulseTimer = window.setTimeout(() => setPulsingUid(null), 700);
+      pulseTimeout.schedule(() => setPulsingUid(null), 700);
     });
   };
 
@@ -263,22 +318,26 @@ const App: Component = () => {
     }
   };
 
+  const handleSelectFile = (id: string) => {
+    setActiveFileId(id);
+    selectBlock(null);
+  };
+
   // Debounced validation (400ms pause after typing, or immediate on blur/action)
   const [validatedIssues, setValidatedIssues] = createSignal<ValidationIssue[]>(
     validateWorkspaceFile(initial.files[0], initial.files)
   );
-  let validateTimer: number | undefined;
+  const validateTimeout = createTimeout();
 
   const runValidationNow = () => {
-    if (validateTimer) window.clearTimeout(validateTimer);
+    validateTimeout.clear();
     setValidatedIssues(validateWorkspaceFile(activeFile(), files()));
   };
 
   createEffect(() => {
     const f = activeFile();
     const all = files();
-    if (validateTimer) window.clearTimeout(validateTimer);
-    validateTimer = window.setTimeout(() => {
+    validateTimeout.schedule(() => {
       setValidatedIssues(validateWorkspaceFile(f, all));
     }, 400);
   });
@@ -484,7 +543,7 @@ const App: Component = () => {
   const handleDuplicateFile = (id: string) => {
     const src = files().find((f) => f.id === id);
     if (!src) return;
-    const clone = JSON.parse(JSON.stringify(src)) as WorkspaceFile;
+    const clone = structuredClone(src);
     clone.id = nextUid("file");
     const extMatch = clone.filename.match(/(\.[^.]+)$/);
     const ext = extMatch ? extMatch[1] : ".yml";
@@ -663,11 +722,7 @@ const App: Component = () => {
     return { ok: true };
   };
 
-  const handleCopyCode = async () => {
-    await navigator.clipboard.writeText(serializeWorkspaceFile(activeFile()));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
+  const handleCopyCode = () => copyCode(serializeWorkspaceFile(activeFile()));
 
   const handleLoadPreset = (file: WorkspaceFile, openMode: "new-tab" | "replace-active") => {
     if (openMode === "replace-active") {
@@ -804,10 +859,7 @@ const App: Component = () => {
         activeFile={activeFile()}
         mode={mode()}
         onModeChange={handleModeChange}
-        onSelectFile={(id) => {
-          setActiveFileId(id);
-          selectBlock(null);
-        }}
+        onSelectFile={handleSelectFile}
         onAddFile={handleAddFile}
         onDuplicateFile={handleDuplicateFile}
         onCloseFile={handleCloseFile}
@@ -818,7 +870,7 @@ const App: Component = () => {
         onRedo={handleRedo}
         saveStatus={saveStatus()}
         theme={theme()}
-        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        onToggleTheme={handleToggleTheme}
         onOpenGallery={() => setGalleryOpen(true)}
         onOpenQuickInsert={() => setQuickInsertOpen(true)}
         onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -916,10 +968,7 @@ const App: Component = () => {
             onMoveBlock={handleMoveBlock}
             onDuplicateBlock={handleDuplicateBlock}
             onDeleteBlock={handleDeleteBlock}
-            onSelectFile={(id) => {
-              setActiveFileId(id);
-              selectBlock(null);
-            }}
+            onSelectFile={handleSelectFile}
             onDirectCodeEdit={handleDirectCodeEdit}
             onCopyCode={handleCopyCode}
             copied={copied()}
@@ -1046,10 +1095,7 @@ const App: Component = () => {
         files={files()}
         canInsertBlock={activeFile().kind === "yaml"}
         onInsertBlock={(type) => handleInsertBlock(type)}
-        onSelectFile={(id) => {
-          setActiveFileId(id);
-          selectBlock(null);
-        }}
+        onSelectFile={handleSelectFile}
         onModeChange={handleModeChange}
         onOpenGallery={() => setGalleryOpen(true)}
         onOpenExport={() => setExportOpen(true)}

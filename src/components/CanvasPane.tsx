@@ -1,4 +1,16 @@
-import { createEffect, createMemo, createSignal, For, Index, lazy, onCleanup, Show, Suspense } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Index,
+  lazy,
+  on,
+  onCleanup,
+  Show,
+  Suspense,
+  untrack,
+} from "solid-js";
 import GripVerticalIcon from "lucide-solid/icons/grip-vertical";
 import ArrowUpIcon from "lucide-solid/icons/arrow-up";
 import ArrowDownIcon from "lucide-solid/icons/arrow-down";
@@ -21,6 +33,9 @@ import CreatorCredit from "./CreatorCredit";
 import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
 import { REUSABLE_BLOCK_SNIPPETS } from "../data/presets";
 import { nextUid } from "../utils/yamlEngine";
+import { createImeGuard } from "../utils/ime";
+import { createReorderDrag } from "../utils/reorderDrag";
+import { createCopyFeedback } from "../utils/timers";
 import type {
   BlockType,
   ConfigTemplateData,
@@ -61,6 +76,7 @@ interface CanvasPaneProps {
 }
 
 export default function CanvasPane(props: CanvasPaneProps) {
+  const ime = createImeGuard();
   // Inline insert ActionMenu state: null | number (insertion slot index 0..N)
   const [insertMenuSlot, setInsertMenuSlot] = createSignal<number | null>(null);
 
@@ -72,9 +88,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
   } | null>(null);
 
   // Pointer-based drag-and-drop state (zero HTML5 drag flakiness!)
-  const [dragFromIndex, setDragFromIndex] = createSignal<number | null>(null);
-  const [dropInsertSlot, setDropInsertSlot] = createSignal<number | null>(null);
-  const cardRefs = new Map<number, HTMLElement>();
+  const reorder = createReorderDrag(
+    () => props.activeFile.yaml.body.length,
+    (from, to) => props.onMoveBlock(from, to)
+  );
 
   // Test mode interactive form state
   const [testTitle, setTestTitle] = createSignal("");
@@ -84,21 +101,28 @@ export default function CanvasPane(props: CanvasPaneProps) {
   const [testTextareaTab, setTestTextareaTab] = createSignal<Record<string, "write" | "preview">>({});
   const [testErrors, setTestErrors] = createSignal<Record<string, string>>({});
   const [testSubmittedBody, setTestSubmittedBody] = createSignal<string | null>(null);
-  const [copiedRendered, setCopiedRendered] = createSignal(false);
+  const [copiedRendered, copyRendered] = createCopyFeedback(1800);
 
   // Markdown file Write | Preview tab
   const [mdTab, setMdTab] = createSignal<"write" | "preview">("write");
 
-  // Reset test state when active file changes
-  createEffect(() => {
-    const f = props.activeFile;
-    setTestTitle(f.kind === "yaml" ? f.yaml.title : f.kind === "markdown" ? f.markdown.title : "");
-    setTestValues({});
-    setTestChecks({});
-    setTestUploads({});
-    setTestErrors({});
-    setTestSubmittedBody(null);
-  });
+  // Reset test state only when switching to a different file, not on every field edit
+  createEffect(
+    on(
+      () => props.activeFile.id,
+      () => {
+        const f = untrack(() => props.activeFile);
+        setTestTitle(
+          f.kind === "yaml" ? f.yaml.title : f.kind === "markdown" ? f.markdown.title : ""
+        );
+        setTestValues({});
+        setTestChecks({});
+        setTestUploads({});
+        setTestErrors({});
+        setTestSubmittedBody(null);
+      }
+    )
+  );
 
   // Close inline insert menu on outside click
   createEffect(() => {
@@ -107,58 +131,6 @@ export default function CanvasPane(props: CanvasPaneProps) {
     window.addEventListener("click", onDocClick);
     onCleanup(() => window.removeEventListener("click", onDocClick));
   });
-
-  // Pointer drag handler (caches card midpoints once at drag start to avoid layout thrashing)
-  const startPointerDrag = (e: PointerEvent, index: number) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const total = props.activeFile.yaml.body.length;
-    const midpoints: number[] = [];
-    for (let i = 0; i < total; i++) {
-      const el = cardRefs.get(i);
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        midpoints.push(rect.top + rect.height / 2);
-      } else {
-        midpoints.push(Infinity);
-      }
-    }
-
-    setDragFromIndex(index);
-    setDropInsertSlot(index);
-
-    const onMove = (ev: PointerEvent) => {
-      const y = ev.clientY;
-      let nextSlot = total;
-      for (let i = 0; i < midpoints.length; i++) {
-        if (y < midpoints[i]) {
-          nextSlot = i;
-          break;
-        }
-      }
-      if (dropInsertSlot() !== nextSlot) {
-        setDropInsertSlot(nextSlot);
-      }
-    };
-
-    const onUp = () => {
-      const from = dragFromIndex();
-      const slot = dropInsertSlot();
-      if (from !== null && slot !== null && slot !== from && slot !== from + 1) {
-        const targetIndex = slot > from ? slot - 1 : slot;
-        props.onMoveBlock(from, targetIndex);
-      }
-      setDragFromIndex(null);
-      setDropInsertSlot(null);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
-    };
-
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
-  };
 
   const commitInlineEdit = () => {
     const cur = inlineEdit();
@@ -170,6 +142,30 @@ export default function CanvasPane(props: CanvasPaneProps) {
     }));
     setInlineEdit(null);
   };
+
+  const renderInlineEditInput = (inputClass: string) => (
+    <input
+      type="text"
+      autofocus
+      value={inlineEdit()!.draft}
+      onClick={(e) => e.stopPropagation()}
+      onInput={(e) =>
+        setInlineEdit((c) => (c ? { ...c, draft: e.currentTarget.value } : null))
+      }
+      onBlur={commitInlineEdit}
+      onCompositionEnd={ime.onCompositionEnd}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          if (e.isComposing || ime.isConfirming(e)) return;
+          e.preventDefault();
+          commitInlineEdit();
+        } else if (e.key === "Escape") {
+          setInlineEdit(null);
+        }
+      }}
+      class={inputClass}
+    />
+  );
 
   const handleTestSubmit = (e: Event) => {
     e.preventDefault();
@@ -875,12 +871,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       const isEdit = () => props.mode === "edit";
                       const isSelected = () => isEdit() && props.selectedBlockUid === block().uid;
                       const isPulsing = () => props.pulsingUid === block().uid;
-                      const isDragging = () => dragFromIndex() === index;
+                      const isDragging = () => reorder.dragFrom() === index;
                       const showDropBefore = () =>
-                        (dragFromIndex() !== null &&
-                          dropInsertSlot() === index &&
-                          dropInsertSlot() !== dragFromIndex() &&
-                          dropInsertSlot() !== dragFromIndex()! + 1) ||
+                        reorder.isDropIndicatorAt(index) ||
                         (props.isPaletteDragging && props.paletteDropSlot === index);
 
                       const isEditingLabel = () =>
@@ -898,7 +891,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       return (
                         <>
                           {/* Inline Insert Divider (Edit mode only, when not dragging) */}
-                          <Show when={isEdit() && dragFromIndex() === null}>
+                          <Show when={isEdit() && reorder.dragFrom() === null}>
                             <InlineInsertDivider
                               slot={index}
                               total={props.activeFile.yaml.body.length}
@@ -911,7 +904,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                           </Show>
 
                           <div
-                            ref={(el) => cardRefs.set(index, el)}
+                            ref={(el) => reorder.setItemRef(index, el)}
                             id={`block-card-${block().uid}`}
                             data-block-index={index}
                             role={isEdit() ? "button" : undefined}
@@ -978,7 +971,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   type="button"
                                   title="Drag to reorder"
                                   aria-label="Drag to reorder"
-                                  onPointerDown={(e) => startPointerDrag(e, index)}
+                                  onPointerDown={(e) => reorder.startDrag(e, index)}
                                   class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#59636e] hover:text-[#1f2328] hover:bg-[#f6f8fa] dark:text-[#9198a1] dark:hover:text-[#f0f6fc] dark:hover:bg-[#21262d] cursor-grab active:cursor-grabbing touch-none"
                                 >
                                   <GripVerticalIcon size={13} />
@@ -1065,27 +1058,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     </div>
                                   }
                                 >
-                                  <input
-                                    type="text"
-                                    autofocus
-                                    value={inlineEdit()!.draft}
-                                    onClick={(e) => e.stopPropagation()}
-                                    onInput={(e) =>
-                                      setInlineEdit((c) =>
-                                        c ? { ...c, draft: e.currentTarget.value } : null
-                                      )
-                                    }
-                                    onBlur={commitInlineEdit}
-                                    onKeyDown={(e) => {
-                                      if (e.key === "Enter") {
-                                        e.preventDefault();
-                                        commitInlineEdit();
-                                      } else if (e.key === "Escape") {
-                                        setInlineEdit(null);
-                                      }
-                                    }}
-                                    class="w-full text-[13.5px] font-semibold bg-transparent border-b border-[#0969da] text-[#1f2328] dark:text-[#f0f6fc] outline-none pb-0.5"
-                                  />
+                                  {renderInlineEditInput(
+                                    "w-full text-[13.5px] font-semibold bg-transparent border-b border-[#0969da] text-[#1f2328] dark:text-[#f0f6fc] outline-none pb-0.5"
+                                  )}
                                 </Show>
 
                                 {/* Description */}
@@ -1116,27 +1091,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                       </p>
                                     }
                                   >
-                                    <input
-                                      type="text"
-                                      autofocus
-                                      value={inlineEdit()!.draft}
-                                      onClick={(e) => e.stopPropagation()}
-                                      onInput={(e) =>
-                                        setInlineEdit((c) =>
-                                          c ? { ...c, draft: e.currentTarget.value } : null
-                                        )
-                                      }
-                                      onBlur={commitInlineEdit}
-                                      onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                          e.preventDefault();
-                                          commitInlineEdit();
-                                        } else if (e.key === "Escape") {
-                                          setInlineEdit(null);
-                                        }
-                                      }}
-                                      class="w-full text-[12px] bg-transparent border-b border-[#0969da] text-[#59636e] dark:text-[#8b949e] outline-none pb-0.5"
-                                    />
+                                    {renderInlineEditInput(
+                                      "w-full text-[12px] bg-transparent border-b border-[#0969da] text-[#59636e] dark:text-[#8b949e] outline-none pb-0.5"
+                                    )}
                                   </Show>
                                 </Show>
 
@@ -1490,9 +1447,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                   {/* End-of-list 2px blue insertion bar during drag */}
                   <Show
                     when={
-                      (dragFromIndex() !== null &&
-                        dropInsertSlot() === props.activeFile.yaml.body.length &&
-                        dropInsertSlot() !== dragFromIndex()! + 1) ||
+                      reorder.isDropIndicatorAt(props.activeFile.yaml.body.length) ||
                       (props.isPaletteDragging &&
                         props.paletteDropSlot === props.activeFile.yaml.body.length)
                     }
@@ -1555,11 +1510,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                             <Button
                               variety="secondary"
                               size="sm"
-                              onClick={async () => {
-                                await navigator.clipboard.writeText(testSubmittedBody() || "");
-                                setCopiedRendered(true);
-                                setTimeout(() => setCopiedRendered(false), 1800);
-                              }}
+                              onClick={() => copyRendered(testSubmittedBody() || "")}
                             >
                               {copiedRendered() ? <CheckIcon size={12} /> : <CopyIcon size={12} />}
                               <span>{copiedRendered() ? "Copied" : "Copy body"}</span>

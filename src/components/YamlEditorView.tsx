@@ -1,4 +1,4 @@
-import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
+import { createEffect, createMemo, createSignal, For, on, Show } from "solid-js";
 import CopyIcon from "lucide-solid/icons/copy";
 import CheckIcon from "lucide-solid/icons/check";
 import Prism from "prismjs";
@@ -25,14 +25,17 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
   const [yamlParseError, setYamlParseError] = createSignal<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = createSignal(false);
 
-  createEffect(() => {
-    const code = serializeWorkspaceFile(props.activeFile);
-    if (!yamlEditEnabled()) {
-      setYamlDraft(code);
-      setYamlParseError(null);
-      setConfirmDiscard(false);
-    }
-  });
+  createEffect(
+    on(
+      () => props.activeFile.id,
+      () => {
+        setYamlEditEnabled(false);
+        setYamlParseError(null);
+        setConfirmDiscard(false);
+      },
+      { defer: true }
+    )
+  );
 
   const yamlWithRanges = createMemo(() => {
     if (props.activeFile.kind !== "yaml") return null;
