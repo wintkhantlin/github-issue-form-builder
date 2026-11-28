@@ -149,19 +149,19 @@ function ExportModalDialog(props: ExportModalProps) {
       ref={dialogRef}
       aria-labelledby="export-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-2xl rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-xl rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
+      <div class="px-4 py-3 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             id="export-modal-title"
-            class="text-base font-semibold text-fg-default"
+            class="text-sm font-semibold text-fg-default"
           >
             Export & Ship to GitHub
           </h1>
-            <p class="text-xs text-fg-muted">
+            <p class="text-[11px] text-fg-muted">
               Target path:{" "}
-              <code class="font-mono text-[11px] bg-canvas-inset px-1.5 py-0.5 rounded">
+              <code class="font-mono text-[10.5px] bg-canvas-inset px-1.5 py-0.5 rounded">
                 {targetPath()}
               </code>
             </p>
@@ -177,7 +177,7 @@ function ExportModalDialog(props: ExportModalProps) {
                 role="tab"
                 aria-selected={modalTab() === "ship"}
                 onClick={() => setModalTab("ship")}
-                class={`px-2.5 py-1 rounded cursor-pointer font-medium ${
+                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs ${
                   modalTab() === "ship"
                     ? "bg-white dark:bg-canvas-subtle text-fg-default"
                     : "text-fg-muted"
@@ -190,7 +190,7 @@ function ExportModalDialog(props: ExportModalProps) {
                 role="tab"
                 aria-selected={modalTab() === "prefill"}
                 onClick={() => setModalTab("prefill")}
-                class={`px-2.5 py-1 rounded cursor-pointer font-medium ${
+                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs ${
                   modalTab() === "prefill"
                     ? "bg-white dark:bg-canvas-subtle text-fg-default"
                     : "text-fg-muted"
@@ -199,13 +199,13 @@ function ExportModalDialog(props: ExportModalProps) {
                 Build Prefill URL
               </button>
             </div>
-            <Button variety="icon" aria-label="Close export modal" onClick={props.onClose}>
-              <XIcon size={16} />
+            <Button variety="icon" size="sm" aria-label="Close export modal" onClick={props.onClose}>
+              <XIcon size={14} />
             </Button>
           </div>
         </div>
 
-        <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
+        <div class="p-4 space-y-3.5 max-h-[72vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
           <Show when={errorCount() > 0}>
             <div
               role="alert"

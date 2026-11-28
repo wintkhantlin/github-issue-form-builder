@@ -206,10 +206,10 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-full max-w-md rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
-      <div class="px-3.5 py-2.5 border-b border-border-default flex items-center gap-2.5">
-        <SearchIcon size={15} class="text-fg-muted shrink-0" />
+      <div class="px-3 py-2 border-b border-border-default flex items-center gap-2">
+        <SearchIcon size={14} class="text-fg-muted shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -221,21 +221,21 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           aria-activedescendant={activeOptionId()}
           aria-label="Search commands, blocks, and files"
           value={query()}
-          placeholder="Insert block, switch mode or file, or run action..."
+          placeholder="Search commands, blocks, or files..."
           onCompositionEnd={ime.onCompositionEnd}
           onInput={(e) => {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
           onKeyDown={handlePaletteKeyDown}
-          class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none cursor-text"
+          class="flex-1 bg-transparent text-[13px] text-fg-default placeholder:text-fg-muted outline-none cursor-text"
         />
         <button
           type="button"
           tabIndex={-1}
           aria-label="Close quick insert palette"
           onClick={props.onClose}
-          class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border-default text-fg-muted hover:text-fg-default cursor-pointer"
+          class="text-[9.5px] font-mono px-1.5 py-0.5 rounded border border-border-default text-fg-muted hover:text-fg-default cursor-pointer"
         >
           ESC
         </button>
@@ -244,7 +244,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
         <Show
           when={filtered().length > 0}
           fallback={
-            <div class="py-8 text-center text-xs text-fg-muted p-1.5">
+            <div class="py-6 text-center text-xs text-fg-muted p-1.5">
               No matching commands or blocks.
             </div>
           }
@@ -253,7 +253,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             id="quick-insert-listbox"
             role="listbox"
             aria-label="Commands"
-            class="max-h-72 overflow-y-auto p-1.5 space-y-0.5"
+            class="max-h-60 overflow-y-auto p-1 space-y-0.5"
           >
             <For each={filtered()}>
               {(item, idx) => (
@@ -266,36 +266,36 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
                   aria-selected={cursor() === idx()}
                   onMouseEnter={() => setCursor(idx())}
                   onClick={() => runItem(item)}
-                  class={`w-full px-3 py-2 rounded-md flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                  class={`w-full px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer ${
                     cursor() === idx()
                       ? "bg-accent-subtle text-accent-fg"
                       : "text-fg-default hover:bg-canvas-subtle"
                   }`}
                 >
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex items-center gap-2 min-w-0">
                     <span class="shrink-0 opacity-80">
                       {item.icon === "block" && item.blockType ? (
-                        <BlockTypeIcon type={item.blockType} size={14} />
+                        <BlockTypeIcon type={item.blockType} size={13} />
                       ) : item.icon === "gallery" ? (
-                        <LayoutGridIcon size={14} />
+                        <LayoutGridIcon size={13} />
                       ) : item.icon === "export" ? (
-                        <UploadIcon size={14} />
+                        <UploadIcon size={13} />
                       ) : item.icon === "mode" ? (
-                        <EyeIcon size={14} />
+                        <EyeIcon size={13} />
                       ) : item.icon === "help" ? (
-                        <CircleQuestionMarkIcon size={14} />
+                        <CircleQuestionMarkIcon size={13} />
                       ) : item.icon === "reset" ? (
-                        <RotateCcwIcon size={14} class="text-danger-fg" />
+                        <RotateCcwIcon size={13} class="text-danger-fg" />
                       ) : (
-                        <FileCodeIcon size={14} />
+                        <FileCodeIcon size={13} />
                       )}
                     </span>
                     <div class="min-w-0">
-                      <div class="text-[13px] font-medium truncate">{item.label}</div>
-                      <div class="text-[11px] opacity-75 truncate">{item.detail}</div>
+                      <div class="text-[12.5px] font-medium truncate">{item.label}</div>
+                      <div class="text-[10.5px] opacity-75 truncate">{item.detail}</div>
                     </div>
                   </div>
-                  <span class="text-[10.5px] font-mono opacity-75 shrink-0">{item.group}</span>
+                  <span class="text-[10px] font-mono opacity-70 shrink-0">{item.group}</span>
                 </button>
               )}
             </For>

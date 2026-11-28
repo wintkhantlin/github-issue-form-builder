@@ -185,21 +185,21 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
       ref={dialogRef}
       aria-labelledby="gallery-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-flex w-full max-w-3xl max-h-[80vh] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       {/* Header */}
-      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
+      <div class="px-4 py-3 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             id="gallery-modal-title"
-            class="text-base font-semibold text-fg-default"
+            class="text-sm font-semibold text-fg-default"
           >
             Start from a Template
           </h1>
-            <p class="text-xs text-fg-muted">
+            <p class="text-[11px] text-fg-muted">
               Pick a GitHub-validated preset or import an existing{" "}
-              <code class="font-mono text-[11px]">.yml</code> /{" "}
-              <code class="font-mono text-[11px]">.md</code> file.
+              <code class="font-mono text-[10.5px]">.yml</code> /{" "}
+              <code class="font-mono text-[10.5px]">.md</code> file.
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -233,14 +233,14 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                 Replace active
               </button>
             </div>
-            <Button variety="icon" aria-label="Close gallery" onClick={props.onClose}>
-              <XIcon size={16} />
+            <Button variety="icon" size="sm" aria-label="Close gallery" onClick={props.onClose}>
+              <XIcon size={14} />
             </Button>
           </div>
         </div>
 
         {/* Fast Import Bar */}
-        <div class="px-5 py-3 border-b border-border-default bg-canvas-default space-y-2">
+        <div class="px-4 py-2.5 border-b border-border-default bg-canvas-default space-y-2">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div class="relative flex-1">
               <LinkIcon
