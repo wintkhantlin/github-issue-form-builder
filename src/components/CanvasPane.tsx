@@ -36,6 +36,8 @@ import { nextUid } from "../utils/yamlEngine";
 import { createImeGuard } from "../utils/ime";
 import { createReorderDrag } from "../utils/reorderDrag";
 import { createCopyFeedback } from "../utils/timers";
+import { announce } from "../utils/announcer";
+import { modKey } from "../utils/platform";
 import type {
   BlockType,
   ConfigTemplateData,
@@ -87,10 +89,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
     draft: string;
   } | null>(null);
 
-  // Pointer-based drag-and-drop state (zero HTML5 drag flakiness!)
+  // Pointer + keyboard drag-and-drop state (zero HTML5 drag flakiness!)
   const reorder = createReorderDrag(
     () => props.activeFile.yaml.body.length,
-    (from, to) => props.onMoveBlock(from, to)
+    (from, to) => props.onMoveBlock(from, to),
+    (idx) => {
+      const b = props.activeFile.yaml.body[idx];
+      return b ? b.label || b.type : "";
+    }
   );
 
   // Test mode interactive form state
@@ -233,6 +239,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
     setTestErrors(errs);
     if (Object.keys(errs).length > 0) {
       setTestSubmittedBody(null);
+      const count = Object.keys(errs).length;
+      announce(`${count} validation ${count === 1 ? "error" : "errors"} found`, "assertive");
       return;
     }
 
@@ -288,13 +296,59 @@ export default function CanvasPane(props: CanvasPaneProps) {
   const configFile = createMemo(() => props.files.find((f) => f.kind === "config"));
   const templateFiles = createMemo(() => props.files.filter((f) => f.kind !== "config"));
 
-  const ActionMenuPopover = (menuProps: { slot: number; align?: "center" | "top" }) => (
-    <div
-      onClick={(e) => e.stopPropagation()}
-      class={`animate-popover-up absolute left-1/2 -translate-x-1/2 z-30 w-72 rounded-lg border border-border-default bg-canvas-overlay shadow-xl p-1.5 ${
-        menuProps.align === "top" ? "bottom-full mb-2" : "top-full mt-1.5"
-      }`}
-    >
+  const jumpToFirstTestError = () => {
+    const errs = testErrors();
+    const keys = Object.keys(errs);
+    if (keys.length === 0) return;
+    const firstKey = keys.includes("__title")
+      ? "__title"
+      : props.activeFile.yaml.body.find((b) => errs[b.uid])?.uid || keys[0];
+    const targetEl =
+      firstKey === "__title"
+        ? document.getElementById("yaml-test-title-input")
+        : document.getElementById(`test-field-${firstKey}`) ||
+          document.getElementById(`block-card-${firstKey}`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      targetEl.focus({ preventScroll: true });
+    }
+  };
+
+  const ActionMenuPopover = (menuProps: { slot: number; align?: "center" | "top" }) => {
+    let menuRef: HTMLDivElement | undefined;
+    const handleMenuKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setInsertMenuSlot(null);
+        return;
+      }
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        const buttons = Array.from(
+          menuRef?.querySelectorAll("button") ?? []
+        ) as HTMLButtonElement[];
+        if (buttons.length === 0) return;
+        e.preventDefault();
+        const cur = buttons.indexOf(document.activeElement as HTMLButtonElement);
+        const next =
+          e.key === "ArrowDown"
+            ? (cur + 1) % buttons.length
+            : (cur - 1 + buttons.length) % buttons.length;
+        buttons[next]?.focus();
+      }
+    };
+
+    return (
+      <div
+        ref={menuRef}
+        role="menu"
+        aria-label="Insert block or snippet"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={handleMenuKeyDown}
+        class={`animate-popover-up absolute left-1/2 -translate-x-1/2 z-30 w-72 rounded-lg border border-border-default bg-canvas-overlay shadow-xl p-1.5 ${
+          menuProps.align === "top" ? "bottom-full mb-2" : "top-full mt-1.5"
+        }`}
+      >
       <div class="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
         Insert Block
       </div>
@@ -303,11 +357,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
           {(item) => (
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 props.onInsertBlock(item.type, menuProps.slot);
                 setInsertMenuSlot(null);
               }}
-              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
             >
               <span class="text-accent-fg shrink-0">
                 <BlockTypeIcon type={item.type} size={13} />
@@ -328,11 +383,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
           {(snip) => (
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 props.onInsertCustomBlock(snip.block(), menuProps.slot);
                 setInsertMenuSlot(null);
               }}
-              class="w-full px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer"
+              class="w-full px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
             >
               <div class="text-xs font-medium text-fg-default">{snip.label}</div>
               <div class="text-[10.5px] text-fg-muted truncate">
@@ -343,7 +399,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
         </For>
       </div>
     </div>
-  );
+    );
+  };
 
   const InlineInsertDivider = (divProps: { slot: number; total?: number }) => {
     const openUp = () => (divProps.total ?? 0) > 2 && divProps.slot >= (divProps.total ?? 0) - 1;
@@ -760,9 +817,18 @@ export default function CanvasPane(props: CanvasPaneProps) {
 
           {/* YAML ISSUE FORM (.yml) DIRECT-MANIPULATION CANVAS */}
           <Show when={props.activeFile.kind === "yaml"}>
+            <span id="canvas-reorder-instructions" class="sr-only">
+              Press Space to pick up, Up and Down arrow keys to move, Space to drop, Escape to cancel.
+            </span>
             <form
               data-canvas-dropzone="true"
               onSubmit={handleTestSubmit}
+              onKeyDown={(e) => {
+                if (props.mode === "test" && (e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  handleTestSubmit(e);
+                }
+              }}
               class={`rounded-lg border bg-canvas-default shadow-xs transition-colors ${
                 props.isPaletteDragging && props.paletteDropSlot !== null
                   ? "border-accent-emphasis"
@@ -790,6 +856,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     Click to inspect · Double-click text to edit
                   </span>
                 </Show>
+                <Show when={props.mode === "test"}>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-accent-subtle text-accent-fg border border-accent-muted shrink-0">
+                    <span>Test Mode</span>
+                    <span class="hidden sm:inline font-normal opacity-80">
+                      · Esc to exit · {modKey()}+Enter submit
+                    </span>
+                  </span>
+                </Show>
               </div>
 
               <div class="p-5 space-y-5">
@@ -810,6 +884,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
                   <input
                     id="yaml-test-title-input"
                     type="text"
+                    aria-invalid={props.mode === "test" && testErrors()["__title"] ? "true" : undefined}
+                    aria-describedby={
+                      props.mode === "test" && testErrors()["__title"]
+                        ? "test-err-title"
+                        : undefined
+                    }
                     value={
                       props.mode === "test"
                         ? testTitle()
@@ -833,7 +913,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     }`}
                   />
                   <Show when={props.mode === "test" && testErrors()["__title"]}>
-                    <p class="text-xs text-danger-fg flex items-center gap-1">
+                    <p id="test-err-title" role="alert" class="text-xs text-danger-fg flex items-center gap-1">
                       <CircleExclamationIcon size={12} />
                       <span>{testErrors()["__title"]}</span>
                     </p>
@@ -855,8 +935,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     </p>
                     <div class="flex flex-wrap justify-center gap-1.5">
                       <For each={BLOCK_CATALOG}>
-                        {(item) => (
+                        {(item, catIdx) => (
                           <Button
+                            id={catIdx() === 0 ? "canvas-add-field-btn" : undefined}
                             variety="secondary"
                             size="sm"
                             onClick={() => props.onInsertBlock(item.type, 0)}
@@ -943,6 +1024,17 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   props.onMoveBlock(index, index + 1);
                               } else if (
                                 e.target === e.currentTarget &&
+                                e.key === "F2" &&
+                                block().type !== "markdown"
+                              ) {
+                                e.preventDefault();
+                                setInlineEdit({
+                                  uid: block().uid,
+                                  field: "label",
+                                  draft: block().label,
+                                });
+                              } else if (
+                                e.target === e.currentTarget &&
                                 (e.key === "Delete" || e.key === "Backspace")
                               ) {
                                 e.preventDefault();
@@ -964,9 +1056,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 props.onSelectBlock(block().uid);
                               }
                             }}
-                            class={`animate-card-in group relative rounded-lg p-3 -mx-3 transition-all duration-150 outline-none ${
+                            class={`animate-card-in group relative rounded-lg p-3 -mx-3 transition-all duration-150 outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                               isPulsing() ? "animate-focus-pulse " : ""
-                            }${isDragging() ? "opacity-45 scale-[0.99] " : ""}${
+                            }${isDragging() || reorder.keyboardGrabbedIndex() === index ? "opacity-60 ring-2 ring-accent-emphasis scale-[0.99] " : ""}${
                               isSelected()
                                 ? "ring-2 ring-accent-emphasis bg-accent-subtle/20"
                                 : isEdit()
@@ -974,9 +1066,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   : ""
                             }`}
                           >
-                            {/* Floating Top-Right Pill (always visible when selected, touch-sized on mobile) */}
+                            {/* Floating Top-Right Pill (always visible when selected or keyboard-focused) */}
                             <Show when={isEdit()}>
                               <div
+                                role="toolbar"
+                                aria-label={`Actions for ${block().label || block().type}`}
                                 onClick={(e) => e.stopPropagation()}
                                 onPointerDown={(e) => {
                                   e.stopPropagation();
@@ -985,17 +1079,26 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   e.stopPropagation();
                                 }}
                                 class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-0.5 px-1 py-0.5 rounded-lg border border-border-default bg-canvas-overlay/95 backdrop-blur-sm shadow-md transition-opacity duration-150 ${
-                                  isSelected()
+                                  isSelected() || reorder.keyboardGrabbedIndex() === index
                                     ? "opacity-100"
-                                    : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+                                    : "opacity-0 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100"
                                 }`}
                               >
                                 <button
+                                  ref={(el) => reorder.setHandleRef(index, el)}
                                   type="button"
-                                  title="Drag to reorder"
-                                  aria-label="Drag to reorder field"
+                                  title="Drag or press Space + Arrow keys to reorder"
+                                  aria-label={`Reorder: ${block().label || block().type}`}
+                                  aria-pressed={reorder.keyboardGrabbedIndex() === index}
+                                  aria-describedby="canvas-reorder-instructions"
                                   onPointerDown={(e) => reorder.startDrag(e, index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                                  onKeyDown={(e) => reorder.handleKeyDown(e, index)}
+                                  onBlur={() => reorder.handleBlur(index)}
+                                  class={`h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded cursor-grab active:cursor-grabbing touch-none transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
+                                    reorder.keyboardGrabbedIndex() === index
+                                      ? "bg-accent-emphasis text-fg-on-emphasis"
+                                      : "text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle"
+                                  }`}
                                 >
                                   <GripVerticalIcon size={13} />
                                 </button>
@@ -1169,8 +1272,19 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 {/* INPUT CONTROL */}
                                 <Show when={block().type === "input"}>
                                   <input
+                                    id={`test-field-${block().uid}`}
                                     type="text"
                                     aria-label={block().label || "Text input field"}
+                                    aria-invalid={
+                                      props.mode === "test" && testErrors()[block().uid]
+                                        ? "true"
+                                        : undefined
+                                    }
+                                    aria-describedby={
+                                      props.mode === "test" && testErrors()[block().uid]
+                                        ? `test-err-${block().uid}`
+                                        : undefined
+                                    }
                                     readOnly={isEdit()}
                                     tabIndex={isEdit() ? -1 : undefined}
                                     value={isEdit() ? block().value : testTextVal()}
@@ -1272,8 +1386,19 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                       when={!isEdit() && textareaPreview()}
                                       fallback={
                                         <textarea
+                                          id={`test-field-${block().uid}`}
                                           rows={4}
                                           aria-label={block().label || "Textarea field"}
+                                          aria-invalid={
+                                            props.mode === "test" && testErrors()[block().uid]
+                                              ? "true"
+                                              : undefined
+                                          }
+                                          aria-describedby={
+                                            props.mode === "test" && testErrors()[block().uid]
+                                              ? `test-err-${block().uid}`
+                                              : undefined
+                                          }
                                           readOnly={isEdit()}
                                           tabIndex={isEdit() ? -1 : undefined}
                                           value={isEdit() ? block().value : testTextVal()}
@@ -1320,7 +1445,18 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     when={block().multiple}
                                     fallback={
                                       <select
+                                        id={`test-field-${block().uid}`}
                                         aria-label={block().label || "Dropdown field"}
+                                        aria-invalid={
+                                          props.mode === "test" && testErrors()[block().uid]
+                                            ? "true"
+                                            : undefined
+                                        }
+                                        aria-describedby={
+                                          props.mode === "test" && testErrors()[block().uid]
+                                            ? `test-err-${block().uid}`
+                                            : undefined
+                                        }
                                         disabled={isEdit()}
                                         tabIndex={isEdit() ? -1 : undefined}
                                         value={
@@ -1498,6 +1634,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 {/* Test Mode Validation Message */}
                                 <Show when={props.mode === "test" && testErrors()[block().uid]}>
                                   <p
+                                    id={`test-err-${block().uid}`}
                                     role="alert"
                                     class="text-xs text-danger-fg flex items-center gap-1 pt-0.5"
                                   >
@@ -1532,6 +1669,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     class="relative pt-2 flex justify-center"
                   >
                     <Button
+                      id="canvas-add-field-btn"
                       variety="secondary"
                       size="md"
                       aria-expanded={insertMenuSlot() === props.activeFile.yaml.body.length}
@@ -1555,6 +1693,25 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 {/* Test Mode Submit Button & Rendered GitHub Issue Payoff */}
                 <Show when={props.mode === "test"}>
                   <div class="pt-4 border-t border-border-subtle space-y-3">
+                    <Show when={Object.keys(testErrors()).length > 0}>
+                      <div
+                        role="alert"
+                        class="px-3 py-2 rounded-md border border-danger-muted bg-danger-subtle text-xs text-danger-fg flex flex-wrap items-center justify-between gap-2"
+                      >
+                        <span class="font-medium">
+                          {Object.keys(testErrors()).length} validation{" "}
+                          {Object.keys(testErrors()).length === 1 ? "error" : "errors"} prevented
+                          submission.
+                        </span>
+                        <button
+                          type="button"
+                          onClick={jumpToFirstTestError}
+                          class="font-semibold underline hover:no-underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-emphasis"
+                        >
+                          Jump to first error →
+                        </button>
+                      </div>
+                    </Show>
                     <div class="flex flex-wrap items-center justify-between gap-2">
                       <span class="text-xs text-fg-muted">
                         Validates <code class="font-mono">required</code> and{" "}

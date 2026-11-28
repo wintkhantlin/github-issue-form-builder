@@ -6,6 +6,7 @@ import "prismjs/components/prism-yaml";
 import "prismjs/components/prism-markdown";
 import Button from "./ui/Button";
 import Switch from "./ui/Switch";
+import { announce } from "../utils/announcer";
 import { serializeWorkspaceFile, serializeYamlWithRanges } from "../utils/yamlEngine";
 import type { LineRange, WorkspaceFile } from "../types/template";
 
@@ -24,6 +25,8 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
   const [yamlDraft, setYamlDraft] = createSignal("");
   const [yamlParseError, setYamlParseError] = createSignal<string | null>(null);
   const [confirmDiscard, setConfirmDiscard] = createSignal(false);
+  const [tabMovesFocus, setTabMovesFocus] = createSignal(false);
+  const [escapeArmed, setEscapeArmed] = createSignal(false);
 
   createEffect(
     on(
@@ -32,6 +35,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
         setYamlEditEnabled(false);
         setYamlParseError(null);
         setConfirmDiscard(false);
+        setEscapeArmed(false);
       },
       { defer: true }
     )
@@ -75,7 +79,29 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
   };
 
   const handleTextareaKeyDown = (e: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) => {
-    if (e.key !== "Tab") return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      setEscapeArmed(true);
+      announce("Tab will move focus out of YAML editor");
+      return;
+    }
+    if (e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "m") {
+      e.preventDefault();
+      e.stopPropagation();
+      const next = !tabMovesFocus();
+      setTabMovesFocus(next);
+      setEscapeArmed(false);
+      announce(next ? "Tab now moves focus out of editor" : "Tab now indents 2 spaces");
+      return;
+    }
+    if (e.key !== "Tab") {
+      if (escapeArmed() && e.key !== "Shift") setEscapeArmed(false);
+      return;
+    }
+    if (tabMovesFocus() || escapeArmed()) {
+      setEscapeArmed(false);
+      return;
+    }
     e.preventDefault();
     const ta = e.currentTarget;
     const start = ta.selectionStart;
@@ -229,11 +255,33 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
           </div>
         }
       >
+        <div class="px-4 py-1.5 border-b border-border-default bg-canvas-subtle/60 flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-muted shrink-0">
+          <span id="yaml-editor-tab-hint">
+            {tabMovesFocus() || escapeArmed()
+              ? "Tab moves focus out of editor"
+              : "Tab inserts 2 spaces · Press Esc then Tab (or Ctrl+M) to exit editor"}
+          </span>
+          <button
+            type="button"
+            aria-pressed={tabMovesFocus()}
+            onClick={() => {
+              const next = !tabMovesFocus();
+              setTabMovesFocus(next);
+              setEscapeArmed(false);
+              announce(next ? "Tab now moves focus out of editor" : "Tab now indents 2 spaces");
+            }}
+            class="min-h-6 px-2 py-0.5 rounded border border-border-default bg-canvas-default text-[10.5px] font-mono text-fg-default hover:bg-canvas-inset cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+          >
+            {tabMovesFocus() ? "Tab: Move focus" : "Tab: Indent"}
+          </button>
+        </div>
         <textarea
           aria-label="Direct YAML source editor"
+          aria-describedby="yaml-editor-tab-hint"
           value={yamlDraft()}
           spellcheck={false}
           onKeyDown={handleTextareaKeyDown}
+          onBlur={() => setEscapeArmed(false)}
           onInput={(e) => {
             const next = e.currentTarget.value;
             setYamlDraft(next);

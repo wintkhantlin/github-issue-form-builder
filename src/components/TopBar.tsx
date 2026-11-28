@@ -18,6 +18,7 @@ import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import Button from "./ui/Button";
 import logoSvg from "../images/logo.svg";
 import { createImeGuard } from "../utils/ime";
+import { isMacPlatform, modKey } from "../utils/platform";
 import type { CanvasMode } from "./CanvasPane";
 import type { FileKind, WorkspaceFile } from "../types/template";
 
@@ -335,7 +336,7 @@ export default function TopBar(props: TopBarProps) {
             type="button"
             disabled={!props.canUndo}
             onClick={props.onUndo}
-            title="Undo (Cmd+Z)"
+            title={`Undo (${modKey()}+Z)`}
             aria-label="Undo"
             class="h-8 w-8 md:h-7 md:w-7 inline-flex items-center justify-center text-fg-muted hover:bg-canvas-subtle disabled:opacity-35 disabled:pointer-events-none dark:text-fg-muted dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-emphasis"
           >
@@ -346,7 +347,7 @@ export default function TopBar(props: TopBarProps) {
             type="button"
             disabled={!props.canRedo}
             onClick={props.onRedo}
-            title="Redo (Cmd+Shift+Z)"
+            title={`Redo (${modKey()}+Shift+Z)`}
             aria-label="Redo"
             class="h-8 w-8 md:h-7 md:w-7 inline-flex items-center justify-center text-fg-muted hover:bg-canvas-subtle disabled:opacity-35 disabled:pointer-events-none dark:text-fg-muted dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-emphasis"
           >
@@ -359,11 +360,16 @@ export default function TopBar(props: TopBarProps) {
           variety="secondary"
           size="sm"
           onClick={props.onOpenQuickInsert}
-          title="Quick Insert & Commands (Cmd+K or /)"
-          aria-label="Quick Insert and Commands (Cmd+K)"
+          title={`Quick Insert & Commands (${modKey()}+K or /)`}
+          aria-label={`Quick Insert and Commands (${modKey()}+K)`}
           class="hidden md:inline-flex h-7 px-2 gap-1"
         >
-          <CommandIcon size={12} />
+          <Show
+            when={isMacPlatform()}
+            fallback={<span class="font-mono text-[10.5px] text-fg-muted">Ctrl</span>}
+          >
+            <CommandIcon size={12} />
+          </Show>
           <span class="font-mono text-[11px] text-fg-muted">K</span>
         </Button>
 

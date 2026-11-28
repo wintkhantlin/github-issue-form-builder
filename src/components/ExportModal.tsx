@@ -15,6 +15,7 @@ import { buildZipBlob } from "../utils/zipBuilder";
 import { encodeDraftHash } from "../utils/shareHash";
 import { useModalDialog } from "../utils/focusTrap";
 import { createCopyFeedback } from "../utils/timers";
+import { announce } from "../utils/announcer";
 import type { ExportTarget, ValidationIssue, WorkspaceFile } from "../types/template";
 
 interface ExportModalProps {
@@ -119,6 +120,7 @@ function ExportModalDialog(props: ExportModalProps) {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+    announce("Download started");
   };
 
   const handleCopyShareLink = async () => {
@@ -170,14 +172,24 @@ function ExportModalDialog(props: ExportModalProps) {
             <div
               role="tablist"
               aria-label="Export options"
+              onKeyDown={(e) => {
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  e.preventDefault();
+                  const next = modalTab() === "ship" ? "prefill" : "ship";
+                  setModalTab(next);
+                  document.getElementById(`export-tab-${next}`)?.focus();
+                }
+              }}
               class="inline-flex p-0.5 rounded-md bg-canvas-inset border border-border-default text-xs"
             >
               <button
+                id="export-tab-ship"
                 type="button"
                 role="tab"
                 aria-selected={modalTab() === "ship"}
+                tabindex={modalTab() === "ship" ? 0 : -1}
                 onClick={() => setModalTab("ship")}
-                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs ${
+                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                   modalTab() === "ship"
                     ? "bg-white dark:bg-canvas-subtle text-fg-default"
                     : "text-fg-muted"
@@ -186,11 +198,13 @@ function ExportModalDialog(props: ExportModalProps) {
                 Files & Repo
               </button>
               <button
+                id="export-tab-prefill"
                 type="button"
                 role="tab"
                 aria-selected={modalTab() === "prefill"}
+                tabindex={modalTab() === "prefill" ? 0 : -1}
                 onClick={() => setModalTab("prefill")}
-                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs ${
+                class={`px-2 py-0.5 rounded cursor-pointer font-medium text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                   modalTab() === "prefill"
                     ? "bg-white dark:bg-canvas-subtle text-fg-default"
                     : "text-fg-muted"

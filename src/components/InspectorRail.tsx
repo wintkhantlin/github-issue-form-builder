@@ -117,10 +117,14 @@ export default function InspectorRail(props: InspectorRailProps) {
     onCleanup(() => window.removeEventListener("mousedown", onDocDown));
   });
 
-  // Outline pointer drag-to-reorder state
+  // Outline pointer + keyboard drag-to-reorder state
   const outlineDrag = createReorderDrag(
     () => props.file.yaml.body.length,
-    (from, to) => props.onMoveBlock(from, to)
+    (from, to) => props.onMoveBlock(from, to),
+    (idx) => {
+      const b = props.file.yaml.body[idx];
+      return b ? b.label || b.type : "";
+    }
   );
 
   const selectedIndex = createMemo(() => {
@@ -268,12 +272,34 @@ export default function InspectorRail(props: InspectorRailProps) {
           <div
             role="tablist"
             aria-label="Inspector sections"
+            onKeyDown={(e) => {
+              if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") {
+                return;
+              }
+              const tabs: RailTab[] = selectedBlock()
+                ? ["field", "metadata", "outline"]
+                : ["metadata", "outline"];
+              const curIdx = tabs.indexOf(props.railTab);
+              let nextIdx = curIdx;
+              if (e.key === "ArrowRight") nextIdx = (curIdx + 1) % tabs.length;
+              else if (e.key === "ArrowLeft") nextIdx = (curIdx - 1 + tabs.length) % tabs.length;
+              else if (e.key === "Home") nextIdx = 0;
+              else if (e.key === "End") nextIdx = tabs.length - 1;
+              const nextTab = tabs[nextIdx];
+              if (nextTab) {
+                e.preventDefault();
+                props.onRailTabChange(nextTab);
+                document.getElementById(`inspector-tab-${nextTab}`)?.focus();
+              }
+            }}
             class="inline-flex flex-1 p-0.5 rounded-md bg-canvas-inset border border-border-default"
           >
             <button
+              id="inspector-tab-field"
               type="button"
               role="tab"
               aria-selected={props.railTab === "field"}
+              tabindex={props.railTab === "field" ? 0 : -1}
               disabled={!selectedBlock()}
               onClick={() => props.onRailTabChange("field")}
               class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
@@ -285,9 +311,11 @@ export default function InspectorRail(props: InspectorRailProps) {
               Field
             </button>
             <button
+              id="inspector-tab-metadata"
               type="button"
               role="tab"
               aria-selected={props.railTab === "metadata"}
+              tabindex={props.railTab === "metadata" ? 0 : -1}
               onClick={() => props.onRailTabChange("metadata")}
               class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                 props.railTab === "metadata"
@@ -298,9 +326,11 @@ export default function InspectorRail(props: InspectorRailProps) {
               Metadata
             </button>
             <button
+              id="inspector-tab-outline"
               type="button"
               role="tab"
               aria-selected={props.railTab === "outline"}
+              tabindex={props.railTab === "outline" ? 0 : -1}
               onClick={() => props.onRailTabChange("outline")}
               class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                 props.railTab === "outline"
@@ -1670,11 +1700,15 @@ export default function InspectorRail(props: InspectorRailProps) {
                     <span>Form Outline</span>
                     <span class="font-mono tabular-nums">{props.file.yaml.body.length}</span>
                   </div>
+                  <span id="outline-reorder-instructions" class="sr-only">
+                    Press Space to pick up, arrow keys to move, Space to drop, Escape to cancel.
+                  </span>
                   <div class="space-y-0.5">
                     <For each={props.file.yaml.body}>
                       {(blk, idx) => {
                         const showLineBefore = () => outlineDrag.isDropIndicatorAt(idx());
                         const isSelected = () => props.selectedBlockUid === blk.uid;
+                        const isGrabbed = () => outlineDrag.keyboardGrabbedIndex() === idx();
                         return (
                           <>
                             <Show when={showLineBefore()}>
@@ -1683,23 +1717,33 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div
                               ref={(el) => outlineDrag.setItemRef(idx(), el)}
                               class={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs transition-colors ${
-                                outlineDrag.dragFrom() === idx()
-                                  ? "opacity-40 bg-canvas-inset"
+                                outlineDrag.dragFrom() === idx() || isGrabbed()
+                                  ? "opacity-75 bg-accent-subtle/60 ring-1 ring-accent-emphasis"
                                   : isSelected()
                                     ? "bg-accent-subtle/70"
                                     : "hover:bg-canvas-subtle"
                               }`}
                             >
                               <button
+                                ref={(el) => outlineDrag.setHandleRef(idx(), el)}
                                 type="button"
-                                title="Drag to reorder"
-                                aria-label={`Drag to reorder ${blk.label || blk.type}`}
+                                title="Drag or press Space + Arrow keys to reorder"
+                                aria-label={`Reorder: ${blk.label || blk.type}`}
+                                aria-pressed={isGrabbed()}
+                                aria-describedby="outline-reorder-instructions"
                                 onPointerDown={(e) => outlineDrag.startDrag(e, idx())}
-                                class="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-fg-muted opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                                onKeyDown={(e) => outlineDrag.handleKeyDown(e, idx())}
+                                onBlur={() => outlineDrag.handleBlur(idx())}
+                                class={`min-h-6 min-w-6 inline-flex items-center justify-center rounded cursor-grab active:cursor-grabbing touch-none shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
+                                  isGrabbed()
+                                    ? "bg-accent-emphasis text-fg-on-emphasis opacity-100"
+                                    : "text-fg-muted opacity-50 group-hover:opacity-100 focus-visible:opacity-100"
+                                }`}
                               >
                                 <GripVerticalIcon size={12} />
                               </button>
                               <button
+                                id={`outline-row-${blk.uid}`}
                                 type="button"
                                 onClick={() => props.onJumpToField(blk.uid)}
                                 class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-fg-default cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
@@ -1892,14 +1936,30 @@ export default function InspectorRail(props: InspectorRailProps) {
             </span>
           </div>
 
-          <Show when={props.issues.length > 0}>
-            <ChevronRightIcon
-              size={14}
-              class={`text-fg-muted shrink-0 transition-transform duration-150 ${
-                validatorOpen() ? "rotate-90" : ""
-              }`}
-            />
-          </Show>
+          <div class="flex items-center gap-2 shrink-0">
+            <Show when={errorCount() > 0}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  const firstErr =
+                    props.issues.find((i) => i.severity === "error") || props.issues[0];
+                  if (firstErr) props.onFocusIssue(firstErr);
+                }}
+                class="min-h-6 px-1.5 rounded text-[11px] font-semibold text-accent-fg hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+              >
+                Jump to first error
+              </button>
+            </Show>
+            <Show when={props.issues.length > 0}>
+              <ChevronRightIcon
+                size={14}
+                class={`text-fg-muted shrink-0 transition-transform duration-150 ${
+                  validatorOpen() ? "rotate-90" : ""
+                }`}
+              />
+            </Show>
+          </div>
         </button>
 
         <div class="px-3.5 py-1.5 border-t border-border-subtle bg-canvas-subtle/70 dark:bg-canvas-inset/70 flex items-center justify-between">

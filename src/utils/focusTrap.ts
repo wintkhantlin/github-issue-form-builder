@@ -8,6 +8,9 @@ export function useModalDialog(
     const dialog = getDialog();
     if (!dialog) return;
 
+    const triggerEl =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     if (!dialog.open) {
       dialog.showModal();
     }
@@ -57,6 +60,19 @@ export function useModalDialog(
       dialog.removeEventListener("pointerup", onPointerUp);
       if (dialog.open) {
         dialog.close();
+      }
+      // Guarantee focus returns to the invoking control when the top-layer dialog unmounts
+      // (unless another modal dialog is still open above or took focus).
+      if (
+        triggerEl &&
+        triggerEl.isConnected &&
+        !document.querySelector("dialog[open]")
+      ) {
+        queueMicrotask(() => {
+          if (triggerEl.isConnected && !document.querySelector("dialog[open]")) {
+            triggerEl.focus({ preventScroll: true });
+          }
+        });
       }
     });
   });

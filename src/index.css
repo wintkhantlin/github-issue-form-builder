@@ -668,3 +668,60 @@
 .token.bold {
   font-weight: 600;
 }
+
+/* Keyboard Skip Link (visible only on keyboard focus) */
+.skip-link {
+  position: fixed;
+  top: -100px;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.375rem;
+  background-color: var(--accent-emphasis);
+  color: var(--fg-on-emphasis);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: top 120ms ease;
+}
+
+.skip-link:focus-visible {
+  top: 0.625rem;
+  outline: 2px solid var(--fg-on-emphasis);
+  outline-offset: 2px;
+}
+
+/* WCAG 2.5.8 Touch Target Expansion on Coarse Pointers */
+@media (pointer: coarse) {
+  [role="toolbar"] button,
+  [data-touch-target="true"] {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* Windows High Contrast / Forced Colors Mode Fallbacks */
+@media (forced-colors: active) {
+  :where(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
+
+  [data-block-index][aria-current="true"] {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+
+  [role="tab"][aria-selected="true"],
+  [role="button"][aria-pressed="true"],
+  button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    forced-color-adjust: auto;
+  }
+
+  [role="separator"] {
+    background-color: CanvasText !important;
+    border-left: 1px solid CanvasText;
+  }
+}

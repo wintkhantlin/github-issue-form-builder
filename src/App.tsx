@@ -21,6 +21,7 @@ import { decodeDraftHash } from "./utils/shareHash";
 import { prefersReducedMotion } from "./utils/focusTrap";
 import { createCopyFeedback, createTimeout } from "./utils/timers";
 import { createPopupStack } from "./utils/popupStack";
+import { announce, assertiveAnnouncement, politeAnnouncement } from "./utils/announcer";
 import {
   createEmptyBlock,
   dedupeSlug,
@@ -104,6 +105,25 @@ const App: Component = () => {
 
   // Abacus total visited counter state
   const [visitCount, setVisitCount] = createSignal<number | null>(null);
+
+  // WCAG 2.1.4: Single-character key shortcuts (/ and ?) can be disabled by user
+  const SINGLE_KEY_STORAGE = "gitg:single-key-shortcuts";
+  const [singleKeyShortcuts, setSingleKeyShortcuts] = createSignal<boolean>((() => {
+    try {
+      return localStorage.getItem(SINGLE_KEY_STORAGE) !== "false";
+    } catch {
+      return true;
+    }
+  })());
+  const toggleSingleKeyShortcuts = (enabled: boolean) => {
+    setSingleKeyShortcuts(enabled);
+    try {
+      localStorage.setItem(SINGLE_KEY_STORAGE, String(enabled));
+    } catch {
+      // ignore storage errors
+    }
+    announce(enabled ? "Single-key shortcuts enabled" : "Single-key shortcuts disabled");
+  };
 
   // Theme state (system default via prefers-color-scheme, plus optional localStorage override)
   const colorSchemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
@@ -477,6 +497,9 @@ const App: Component = () => {
   };
 
   const handleMoveBlock = (fromIndex: number, toIndex: number) => {
+    const body = activeFile().yaml.body;
+    const item = body[fromIndex];
+    if (!item || fromIndex === toIndex || toIndex < 0 || toIndex >= body.length) return;
     handleUpdateYaml((prev) => {
       const next = [...prev.body];
       const [moved] = next.splice(fromIndex, 1);
@@ -484,6 +507,8 @@ const App: Component = () => {
       next.splice(toIndex, 0, moved);
       return { ...prev, body: next };
     });
+    const label = item.label.trim() || item.type;
+    announce(`Moved ${label} to position ${toIndex + 1} of ${body.length}`);
   };
 
   const handleDuplicateBlock = (index: number) => {
@@ -517,9 +542,17 @@ const App: Component = () => {
   };
 
   const handleDeleteBlock = (index: number) => {
-    const removed = activeFile().yaml.body[index];
+    const currentBody = activeFile().yaml.body;
+    const removed = currentBody[index];
     if (!removed) return;
     const label = removed.label.trim() || removed.type;
+    const remaining = currentBody.filter((_, i) => i !== index);
+    const nextFocusTarget = remaining[index] ?? remaining[index - 1] ?? null;
+
+    const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusWasInsideCanvas = Boolean(activeEl?.closest("[data-canvas-dropzone]"));
+    const focusWasInsideInspector = Boolean(activeEl?.closest("aside"));
+
     handleUpdateYaml((prev) => ({
       ...prev,
       body: prev.body.filter((_, i) => i !== index),
@@ -530,14 +563,26 @@ const App: Component = () => {
     if (hoveredBlockUid() === removed.uid) {
       setHoveredBlockUid(null);
     }
-    // Clear DOM focus inside the canvas so Solid <Index> DOM reuse does not
-    // leave :focus / :focus-within on the card that slides into this slot.
-    if (
-      document.activeElement instanceof HTMLElement &&
-      document.activeElement.closest("[data-canvas-dropzone]")
-    ) {
-      document.activeElement.blur();
-    }
+
+    // Move focus to the next field (or previous if last, or Add Field fallback) so focus
+    // never drops to <body>, without selecting the next card for inspector on mouse click.
+    requestAnimationFrame(() => {
+      if (focusWasInsideCanvas) {
+        if (nextFocusTarget) {
+          document.getElementById(`block-card-${nextFocusTarget.uid}`)?.focus({ preventScroll: true });
+        } else {
+          document.getElementById("canvas-add-field-btn")?.focus({ preventScroll: true });
+        }
+      } else if (focusWasInsideInspector) {
+        if (nextFocusTarget) {
+          document.getElementById(`outline-row-${nextFocusTarget.uid}`)?.focus({ preventScroll: true }) ??
+            document.getElementById("inspector-tab-metadata")?.focus({ preventScroll: true });
+        } else {
+          document.getElementById("inspector-tab-metadata")?.focus({ preventScroll: true });
+        }
+      }
+    });
+
     showUndoToast(`Removed “${label}”`);
     requestAnimationFrame(runValidationNow);
   };
@@ -803,6 +848,15 @@ const App: Component = () => {
 
   const handleModeChange = (nextMode: CanvasMode) => {
     setMode(nextMode);
+    const modeLabel =
+      nextMode === "test"
+        ? "Test mode on"
+        : nextMode === "yaml"
+          ? "YAML mode on"
+          : nextMode === "chooser"
+            ? "Chooser preview on"
+            : "Edit mode on";
+    announce(modeLabel);
     if (nextMode === "yaml" && activeFile().kind === "yaml" && selectedBlockUid()) {
       requestAnimationFrame(() => {
         const range = serializeYamlWithRanges(activeFile().yaml).blockRanges[selectedBlockUid()!];
@@ -838,6 +892,16 @@ const App: Component = () => {
         target instanceof HTMLSelectElement ||
         target?.isContentEditable;
 
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        flushWorkspaceToStorage();
+        if (!popups.isOpen("export")) {
+          popups.push("export");
+        }
+        announce("Workspace saved locally. Export dialog opened.");
+        return;
+      }
+
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         popups.toggle("quickInsert");
@@ -846,6 +910,7 @@ const App: Component = () => {
 
       if (
         e.key === "/" &&
+        singleKeyShortcuts() &&
         !isTyping &&
         !popups.hasPopups()
       ) {
@@ -855,12 +920,49 @@ const App: Component = () => {
       }
 
       if (
-        e.key === "?" &&
+        (e.key === "F1" || (e.key === "?" && singleKeyShortcuts())) &&
         !isTyping &&
         !popups.isOpen("shortcuts")
       ) {
         e.preventDefault();
         popups.push("shortcuts");
+        return;
+      }
+
+      if (
+        e.altKey &&
+        (e.key === "ArrowUp" || e.key === "ArrowDown") &&
+        !isTyping &&
+        !popups.hasPopups()
+      ) {
+        const uid = selectedBlockUid();
+        if (uid && activeFile().kind === "yaml" && mode() === "edit") {
+          const body = activeFile().yaml.body;
+          const idx = body.findIndex((b) => b.uid === uid);
+          const nextIdx = e.key === "ArrowUp" ? idx - 1 : idx + 1;
+          if (idx >= 0 && nextIdx >= 0 && nextIdx < body.length) {
+            e.preventDefault();
+            handleMoveBlock(idx, nextIdx);
+          }
+        }
+        return;
+      }
+
+      if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        !isTyping &&
+        !popups.hasPopups() &&
+        !(target instanceof HTMLButtonElement) &&
+        !(target instanceof HTMLAnchorElement)
+      ) {
+        const uid = selectedBlockUid();
+        if (uid && activeFile().kind === "yaml" && mode() === "edit") {
+          const idx = activeFile().yaml.body.findIndex((b) => b.uid === uid);
+          if (idx >= 0) {
+            e.preventDefault();
+            handleDeleteBlock(idx);
+          }
+        }
         return;
       }
 
@@ -897,6 +999,11 @@ const App: Component = () => {
           popups.pop();
           return;
         }
+        if (mode() === "test") {
+          e.preventDefault();
+          handleModeChange("edit");
+          return;
+        }
         if (selectedBlockUid()) {
           selectBlock(null);
         }
@@ -909,6 +1016,16 @@ const App: Component = () => {
 
   return (
     <div class="h-screen w-screen flex flex-col overflow-hidden bg-canvas-default text-fg-default">
+      <a href="#main-canvas" class="skip-link">
+        Skip to template canvas
+      </a>
+      <h1 class="sr-only">GitHub Issue Form Builder</h1>
+      <div role="status" aria-live="polite" aria-atomic="true" class="sr-only">
+        {politeAnnouncement()}
+      </div>
+      <div role="alert" aria-live="assertive" aria-atomic="true" class="sr-only">
+        {assertiveAnnouncement()}
+      </div>
       <TopBar
         files={files()}
         activeFileId={activeFile().id}
@@ -1003,7 +1120,7 @@ const App: Component = () => {
       </div>
 
       {/* Direct Canvas + Contextual Right Inspector (bottom sheet on mobile) */}
-      <main class="flex-1 min-h-0 flex overflow-hidden relative">
+      <main id="main-canvas" tabindex="-1" class="flex-1 min-h-0 flex overflow-hidden relative outline-none">
         <div class="flex-1 min-w-0 h-full flex">
           <CanvasPane
             files={files()}
@@ -1166,7 +1283,12 @@ const App: Component = () => {
 
       <Show when={shortcutsOpen()}>
         <Suspense>
-          <ShortcutsModal open={shortcutsOpen()} onClose={() => popups.remove("shortcuts")} />
+          <ShortcutsModal
+            open={shortcutsOpen()}
+            onClose={() => popups.remove("shortcuts")}
+            singleKeyShortcuts={singleKeyShortcuts()}
+            onToggleSingleKeyShortcuts={toggleSingleKeyShortcuts}
+          />
         </Suspense>
       </Show>
     </div>

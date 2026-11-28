@@ -1,35 +1,51 @@
 import { For, Show } from "solid-js";
 import XIcon from "lucide-solid/icons/x";
 import Button from "./ui/Button";
+import Switch from "./ui/Switch";
 import { useModalDialog } from "../utils/focusTrap";
+import { modKey } from "../utils/platform";
 
 interface ShortcutsModalProps {
   open: boolean;
   onClose: () => void;
+  singleKeyShortcuts: boolean;
+  onToggleSingleKeyShortcuts: (enabled: boolean) => void;
 }
-
-const SHORTCUTS = [
-  { keys: ["⌘", "K"], alt: "/", desc: "Search & quick insert" },
-  { keys: ["⌘", "D"], desc: "Duplicate selected block" },
-  { keys: ["Alt", "↑ / ↓"], desc: "Move block up or down" },
-  { keys: ["⌘", "Z"], desc: "Undo last edit" },
-  { keys: ["⌘", "⇧", "Z"], desc: "Redo" },
-  { keys: ["⌘", "⇧", "C"], desc: "Copy active template YAML" },
-  { keys: ["Esc"], desc: "Deselect field / close" },
-  { keys: ["Enter"], desc: "Add next list option" },
-];
 
 export default function ShortcutsModal(props: ShortcutsModalProps) {
   return (
     <Show when={props.open}>
-      <ShortcutsModalDialog onClose={props.onClose} />
+      <ShortcutsModalDialog
+        onClose={props.onClose}
+        singleKeyShortcuts={props.singleKeyShortcuts}
+        onToggleSingleKeyShortcuts={props.onToggleSingleKeyShortcuts}
+      />
     </Show>
   );
 }
 
-function ShortcutsModalDialog(props: { onClose: () => void }) {
+function ShortcutsModalDialog(props: {
+  onClose: () => void;
+  singleKeyShortcuts: boolean;
+  onToggleSingleKeyShortcuts: (enabled: boolean) => void;
+}) {
   let dialogRef: HTMLDialogElement | undefined;
   useModalDialog(() => dialogRef, props.onClose);
+
+  const mod = modKey();
+  const shortcuts = () => [
+    { keys: [mod, "K"], alt: props.singleKeyShortcuts ? "/" : undefined, desc: "Search & quick insert" },
+    { keys: [mod, "S"], desc: "Save & open export" },
+    { keys: [mod, "D"], desc: "Duplicate selected field" },
+    { keys: ["Alt", "↑ / ↓"], desc: "Move field up or down" },
+    { keys: ["Space", "↑ / ↓"], desc: "Keyboard reorder on handle" },
+    { keys: ["Del"], desc: "Delete selected field" },
+    { keys: [mod, "Z"], desc: "Undo last edit" },
+    { keys: [mod, "⇧", "Z"], desc: "Redo" },
+    { keys: [mod, "⇧", "C"], desc: "Copy active template YAML" },
+    { keys: [mod, "Enter"], desc: "Submit in Test mode" },
+    { keys: ["Esc"], desc: "Close / exit Test mode" },
+  ];
 
   return (
     <dialog
@@ -50,9 +66,9 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
         </Button>
       </div>
 
-      <div class="p-3 space-y-2.5 max-h-[60vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
+      <div class="p-3 space-y-2.5 max-h-[65vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
         <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
-          <For each={SHORTCUTS}>
+          <For each={shortcuts()}>
             {(item) => (
               <div class="px-2.5 py-1.5 flex items-center justify-between gap-2.5 text-xs bg-canvas-default">
                 <span class="text-fg-default text-[11.5px] truncate">{item.desc}</span>
@@ -74,6 +90,19 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
               </div>
             )}
           </For>
+        </div>
+
+        {/* WCAG 2.1.4 Character Key Shortcuts toggle */}
+        <div class="px-3 py-2 rounded-lg border border-border-default bg-canvas-subtle/50 flex items-center justify-between gap-2 text-[11.5px]">
+          <div class="min-w-0">
+            <div class="font-medium text-fg-default">Single-key shortcuts (/ and ?)</div>
+            <div class="text-[10.5px] text-fg-muted">Disable to prevent accidental triggers</div>
+          </div>
+          <Switch
+            checked={props.singleKeyShortcuts}
+            label="Toggle single-key shortcuts (/ and ?)"
+            onChange={props.onToggleSingleKeyShortcuts}
+          />
         </div>
 
         {/* Accessible Compact GitHub Issue Forms Reference */}
