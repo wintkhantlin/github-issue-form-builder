@@ -62,7 +62,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       for (const b of BLOCK_CATALOG) {
         list.push({
           id: `insert-${b.type}`,
-          group: "Insert Form Block",
+          group: "Block",
           label: `Insert ${b.name}`,
           detail: b.hint,
           icon: "block",
@@ -72,14 +72,14 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       }
     }
     for (const m of [
-      { id: "edit", label: "Switch to Edit Mode", detail: "Direct canvas editing" },
-      { id: "test", label: "Switch to Test Mode", detail: "Simulate contributor submission" },
-      { id: "yaml", label: "Switch to YAML Mode", detail: "Inspect or edit YAML directly" },
-      { id: "chooser", label: "Switch to Chooser Preview", detail: "Preview /issues/new/choose" },
+      { id: "edit", label: "Edit Mode", detail: "Direct canvas editing" },
+      { id: "test", label: "Test Mode", detail: "Simulate contributor view" },
+      { id: "yaml", label: "YAML Mode", detail: "Inspect or edit raw YAML" },
+      { id: "chooser", label: "Chooser Preview", detail: "Preview /issues/new/choose" },
     ] as const) {
       list.push({
         id: `mode-${m.id}`,
-        group: "Canvas Mode",
+        group: "Mode",
         label: m.label,
         detail: m.detail,
         icon: "mode",
@@ -89,7 +89,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
     for (const f of props.files) {
       list.push({
         id: `file-${f.id}`,
-        group: "Switch File Tab",
+        group: "File",
         label: f.filename,
         detail: f.kind === "yaml" ? f.yaml.name || "YAML Form" : f.kind,
         icon: "file",
@@ -98,25 +98,25 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
     }
     list.push({
       id: "open-gallery",
-      group: "Workspace",
-      label: "Browse Template Gallery & Import",
-      detail: "Load presets or paste raw YAML / URL",
+      group: "Action",
+      label: "Template Gallery",
+      detail: "Load presets or import YAML",
       icon: "gallery",
       action: props.onOpenGallery,
     });
     list.push({
       id: "open-export",
-      group: "Workspace",
-      label: "Export & Ship to GitHub",
-      detail: "Copy, download .github zip, build prefill URL",
+      group: "Action",
+      label: "Export & Ship",
+      detail: "Copy YAML or download zip bundle",
       icon: "export",
       action: props.onOpenExport,
     });
     list.push({
       id: "open-shortcuts",
       group: "Help",
-      label: "Keyboard Shortcuts & Format Guide",
-      detail: "View hotkeys and .yml / .md / config.yml guide",
+      label: "Keyboard Shortcuts",
+      detail: "View hotkeys & format guide",
       icon: "help",
       action: props.onOpenShortcuts,
     });
@@ -124,9 +124,9 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       const activeFile = props.files.find((f) => f.id === props.activeFileId);
       list.push({
         id: "reset-active-template",
-        group: "Template Actions",
-        label: `Reset ${activeFile ? activeFile.filename : "Active Template"} to Default`,
-        detail: "Discard custom edits and restore original template (prompts to confirm)",
+        group: "Reset",
+        label: `Reset ${activeFile ? activeFile.filename : "Template"}`,
+        detail: "Discard edits and restore defaults",
         icon: "reset",
         action: () => props.onResetFile!(props.activeFileId!),
       });
@@ -206,7 +206,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-md rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-full max-w-[360px] rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
       <div class="px-3 py-2 border-b border-border-default flex items-center gap-2">
         <SearchIcon size={14} class="text-fg-muted shrink-0" />
@@ -221,14 +221,14 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           aria-activedescendant={activeOptionId()}
           aria-label="Search commands, blocks, and files"
           value={query()}
-          placeholder="Search commands, blocks, or files..."
+          placeholder="Search commands, blocks, files..."
           onCompositionEnd={ime.onCompositionEnd}
           onInput={(e) => {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
           onKeyDown={handlePaletteKeyDown}
-          class="flex-1 bg-transparent text-[13px] text-fg-default placeholder:text-fg-muted outline-none cursor-text"
+          class="flex-1 bg-transparent text-[12.5px] text-fg-default placeholder:text-fg-muted outline-none cursor-text"
         />
         <button
           type="button"

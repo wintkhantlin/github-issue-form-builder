@@ -9,14 +9,14 @@ interface ShortcutsModalProps {
 }
 
 const SHORTCUTS = [
-  { keys: ["⌘", "K"], alt: "/", desc: "Quick insert block, switch file, or run command" },
-  { keys: ["⌘", "D"], desc: "Duplicate selected block on canvas" },
-  { keys: ["Alt", "↑ / ↓"], desc: "Move selected block up or down" },
-  { keys: ["⌘", "Z"], desc: "Undo last edit (field, metadata, or YAML)" },
+  { keys: ["⌘", "K"], alt: "/", desc: "Search & quick insert" },
+  { keys: ["⌘", "D"], desc: "Duplicate selected block" },
+  { keys: ["Alt", "↑ / ↓"], desc: "Move block up or down" },
+  { keys: ["⌘", "Z"], desc: "Undo last edit" },
   { keys: ["⌘", "⇧", "Z"], desc: "Redo" },
-  { keys: ["⌘", "⇧", "C"], desc: "Copy active template YAML / Markdown" },
-  { keys: ["Esc"], desc: "Return from selected field to Template Metadata / close modal" },
-  { keys: ["Enter"], desc: "Add next option inside Dropdown or Checkboxes lists" },
+  { keys: ["⌘", "⇧", "C"], desc: "Copy active template YAML" },
+  { keys: ["Esc"], desc: "Deselect field / close" },
+  { keys: ["Enter"], desc: "Add next list option" },
 ];
 
 export default function ShortcutsModal(props: ShortcutsModalProps) {
@@ -36,9 +36,9 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-md rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-[360px] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div class="px-4 py-2.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
+      <div class="px-3.5 py-2.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
         <h1
           id="shortcuts-modal-title"
           class="text-xs font-semibold text-fg-default"
@@ -50,13 +50,13 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
         </Button>
       </div>
 
-      <div class="p-3.5 space-y-3 max-h-[60vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
+      <div class="p-3 space-y-2.5 max-h-[60vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
         <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
           <For each={SHORTCUTS}>
             {(item) => (
-              <div class="px-3 py-1.5 flex items-center justify-between gap-3 text-xs bg-canvas-default">
-                <span class="text-fg-default text-[12px]">{item.desc}</span>
-                <div class="flex items-center gap-1 shrink-0 font-mono text-[10.5px]">
+              <div class="px-2.5 py-1.5 flex items-center justify-between gap-2.5 text-xs bg-canvas-default">
+                <span class="text-fg-default text-[11.5px] truncate">{item.desc}</span>
+                <div class="flex items-center gap-1 shrink-0 font-mono text-[10px]">
                   <For each={item.keys}>
                     {(k) => (
                       <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default shadow-[0_1px_0_rgba(0,0,0,0.08)]">
