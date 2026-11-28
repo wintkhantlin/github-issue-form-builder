@@ -1892,30 +1892,14 @@ export default function InspectorRail(props: InspectorRailProps) {
             </span>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
-            <Show when={typeof props.visitCount === "number"}>
-              <span
-                class="font-mono text-xs text-fg-muted shrink-0 select-none"
-                title="Total site visits recorded by Abacus"
-              >
-                <span class="hidden sm:inline">
-                  {props.visitCount!.toLocaleString()} visited
-                </span>
-                <span class="sm:hidden">
-                  {props.visitCount!.toLocaleString()} visited
-                </span>
-              </span>
-            </Show>
-
-            <Show when={props.issues.length > 0}>
-              <ChevronRightIcon
-                size={14}
-                class={`text-fg-muted shrink-0 transition-transform duration-150 ${
-                  validatorOpen() ? "rotate-90" : ""
-                }`}
-              />
-            </Show>
-          </div>
+          <Show when={props.issues.length > 0}>
+            <ChevronRightIcon
+              size={14}
+              class={`text-fg-muted shrink-0 transition-transform duration-150 ${
+                validatorOpen() ? "rotate-90" : ""
+              }`}
+            />
+          </Show>
         </button>
 
         <div class="px-3.5 py-1.5 border-t border-border-subtle bg-canvas-subtle/70 dark:bg-canvas-inset/70 flex items-center justify-between">
