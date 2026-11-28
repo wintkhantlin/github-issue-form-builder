@@ -404,11 +404,16 @@ export default function CanvasPane(props: CanvasPaneProps) {
 
   const InlineInsertDivider = (divProps: { slot: number; total?: number }) => {
     const openUp = () => (divProps.total ?? 0) > 2 && divProps.slot >= (divProps.total ?? 0) - 1;
+    const isOpen = () => insertMenuSlot() === divProps.slot;
     return (
-      <div class="relative h-6 md:h-5 -my-1.5 flex items-center justify-center group/ins z-10">
+      <div
+        class={`relative h-6 md:h-5 -my-1.5 flex items-center justify-center group/ins ${
+          isOpen() ? "z-40" : "z-10"
+        }`}
+      >
         <div
           class={`w-full h-px transition-opacity duration-150 ${
-            insertMenuSlot() === divProps.slot
+            isOpen()
               ? "bg-accent-emphasis opacity-100"
               : "bg-border-default opacity-0 group-hover/ins:opacity-100"
           }`}
@@ -417,13 +422,13 @@ export default function CanvasPane(props: CanvasPaneProps) {
           type="button"
           title="Insert block here"
           aria-label={`Insert block at position ${divProps.slot + 1}`}
-          aria-expanded={insertMenuSlot() === divProps.slot}
+          aria-expanded={isOpen()}
           onClick={(e) => {
             e.stopPropagation();
             setInsertMenuSlot((cur) => (cur === divProps.slot ? null : divProps.slot));
           }}
           class={`absolute inline-flex items-center gap-1 min-h-6 px-2.5 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
-            insertMenuSlot() === divProps.slot
+            isOpen()
               ? "opacity-100 bg-accent-emphasis text-fg-on-emphasis border-accent-emphasis"
               : "opacity-0 group-hover/ins:opacity-100 focus:opacity-100 bg-canvas-overlay text-fg-muted border-border-default hover:border-accent-emphasis hover:text-accent-fg shadow-2xs"
           }`}
@@ -431,7 +436,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
           <PlusIcon size={11} />
           <span>Insert</span>
         </button>
-        <Show when={insertMenuSlot() === divProps.slot}>
+        <Show when={isOpen()}>
           <ActionMenuPopover slot={divProps.slot} align={openUp() ? "top" : "center"} />
         </Show>
       </div>
@@ -1666,7 +1671,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 <Show when={props.mode === "edit" && props.activeFile.yaml.body.length > 0}>
                   <div
                     onClick={(e) => e.stopPropagation()}
-                    class="relative pt-2 flex justify-center"
+                    class={`relative pt-2 flex justify-center ${
+                      insertMenuSlot() === props.activeFile.yaml.body.length
+                        ? "z-40"
+                        : ""
+                    }`}
                   >
                     <Button
                       id="canvas-add-field-btn"

@@ -123,15 +123,20 @@ interface InlineInsertDividerProps {
 }
 
 export function InlineInsertDivider(props: InlineInsertDividerProps) {
+  const isOpen = () => props.isOpen;
   const openUp = () => {
     const total = props.total ?? 0;
     return total > 2 && props.slot >= total - 1;
   };
   return (
-    <div class="relative h-6 md:h-5 -my-1.5 flex items-center justify-center group/ins z-10">
+    <div
+      class={`relative h-6 md:h-5 -my-1.5 flex items-center justify-center group/ins ${
+        isOpen() ? "z-40" : "z-10"
+      }`}
+    >
       <div
         class={`w-full h-px transition-opacity duration-150 ${
-          props.isOpen
+          isOpen()
             ? "bg-accent-emphasis opacity-100"
             : "bg-border-default opacity-0 group-hover/ins:opacity-100"
         }`}
@@ -140,13 +145,13 @@ export function InlineInsertDivider(props: InlineInsertDividerProps) {
         type="button"
         title="Insert block here"
         aria-label={`Insert block at position ${props.slot + 1}`}
-        aria-expanded={props.isOpen}
+        aria-expanded={isOpen()}
         onClick={(e) => {
           e.stopPropagation();
           props.onToggle(props.slot);
         }}
         class={`absolute inline-flex items-center gap-1 min-h-6 px-2.5 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
-          props.isOpen
+          isOpen()
             ? "opacity-100 bg-accent-emphasis text-fg-on-emphasis border-accent-emphasis"
             : "opacity-0 group-hover/ins:opacity-100 focus:opacity-100 bg-canvas-overlay text-fg-muted border-border-default hover:border-accent-emphasis hover:text-accent-fg shadow-2xs"
         }`}
@@ -154,7 +159,7 @@ export function InlineInsertDivider(props: InlineInsertDividerProps) {
         <PlusIcon size={11} />
         <span>Insert</span>
       </button>
-      <Show when={props.isOpen}>
+      <Show when={isOpen()}>
         <ActionMenuPopover
           slot={props.slot}
           align={openUp() ? "top" : "center"}
