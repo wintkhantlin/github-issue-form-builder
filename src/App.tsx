@@ -351,6 +351,14 @@ const App: Component = () => {
     () => files().find((f) => f.id === activeFileId()) || files()[0]
   );
 
+  // Sync document.title for browser history, tabs, and screen readers
+  createEffect(() => {
+    const f = activeFile();
+    if (f) {
+      document.title = `${f.filename} — GitHub Issue Form Builder`;
+    }
+  });
+
   // Sync Inspector tab when selecting / deselecting a field
   const selectBlock = (uid: string | null) => {
     setSelectedBlockUid(uid);

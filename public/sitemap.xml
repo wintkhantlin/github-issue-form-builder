@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"
+>
   <url>
     <loc>https://wintkhantlin.github.io/github-issue-form-builder/</loc>
     <lastmod>2026-11-28</lastmod>
-    <changefreq>monthly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://wintkhantlin.github.io/github-issue-form-builder/og-image.png</image:loc>
+      <image:title>GitHub Issue Form Builder — Visual Issue Template YAML Generator</image:title>
+      <image:caption>Two-pane interactive workspace for building, validating, and exporting GitHub Issue Form YAML templates.</image:caption>
+    </image:image>
   </url>
 </urlset>
