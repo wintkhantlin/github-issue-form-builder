@@ -83,11 +83,7 @@ const App: Component = () => {
 
   // Theme state (Light / Dark GitHub parity)
   const initialTheme = (): "light" | "dark" => {
-    const urlTheme = new URLSearchParams(window.location.search).get("theme");
-    if (urlTheme === "light" || urlTheme === "dark") return urlTheme;
-    const saved = localStorage.getItem("gitg:theme");
-    if (saved === "light" || saved === "dark") return saved;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    return "light"; // TEMP: force light for screenshot
   };
   const [theme, setTheme] = createSignal<"light" | "dark">(initialTheme());
 
