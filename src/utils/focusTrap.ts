@@ -12,15 +12,27 @@ export function useModalDialog(
       dialog.showModal();
     }
 
-    const handleClose = () => {
+    let closed = false;
+    const closeOnce = () => {
+      if (closed) return;
+      closed = true;
       onClose();
     };
-    dialog.addEventListener("close", handleClose);
 
-    // Fallback for closedby="any" where HTMLDialogElement.prototype.closedBy is unsupported
-    const supportsClosedBy = "closedBy" in HTMLDialogElement.prototype;
+    const handleClose = () => {
+      closeOnce();
+    };
+    const handleCancel = (e: Event) => {
+      e.preventDefault();
+      closeOnce();
+    };
+    dialog.addEventListener("close", handleClose);
+    dialog.addEventListener("cancel", handleCancel);
+
+    // Universal backdrop click-to-dismiss (works across all browsers regardless of closedBy support)
     let pressedOutside = false;
     const isOutside = (e: PointerEvent) => {
+      if (e.target !== dialog) return false;
       const r = dialog.getBoundingClientRect();
       return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
     };
@@ -29,22 +41,20 @@ export function useModalDialog(
     };
     const onPointerUp = (e: PointerEvent) => {
       if (pressedOutside && isOutside(e)) {
-        dialog.close();
+        closeOnce();
       }
       pressedOutside = false;
     };
 
-    if (!supportsClosedBy) {
-      dialog.addEventListener("pointerdown", onPointerDown);
-      dialog.addEventListener("pointerup", onPointerUp);
-    }
+    dialog.addEventListener("pointerdown", onPointerDown);
+    dialog.addEventListener("pointerup", onPointerUp);
 
     onCleanup(() => {
+      closed = true;
       dialog.removeEventListener("close", handleClose);
-      if (!supportsClosedBy) {
-        dialog.removeEventListener("pointerdown", onPointerDown);
-        dialog.removeEventListener("pointerup", onPointerUp);
-      }
+      dialog.removeEventListener("cancel", handleCancel);
+      dialog.removeEventListener("pointerdown", onPointerDown);
+      dialog.removeEventListener("pointerup", onPointerUp);
       if (dialog.open) {
         dialog.close();
       }

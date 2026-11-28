@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import PlusIcon from "lucide-solid/icons/plus";
 import XIcon from "lucide-solid/icons/x";
 import UndoIcon from "lucide-solid/icons/undo-2";
@@ -14,6 +14,7 @@ import SettingsIcon from "lucide-solid/icons/settings";
 import CopyPlusIcon from "lucide-solid/icons/copy-plus";
 import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
 import PencilIcon from "lucide-solid/icons/pencil";
+import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import Button from "./ui/Button";
 import logoSvg from "../images/logo.svg";
 import { createImeGuard } from "../utils/ime";
@@ -30,6 +31,7 @@ interface TopBarProps {
   onAddFile: () => void;
   onDuplicateFile: (id: string) => void;
   onCloseFile: (id: string) => void;
+  onResetFile: (id: string) => void;
   onRenameFile: (id: string, filename: string) => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -122,21 +124,29 @@ export default function TopBar(props: TopBarProps) {
     );
   };
 
+  createEffect(() => {
+    const id = props.activeFileId;
+    const idx = props.files.findIndex((f) => f.id === id);
+    if (idx >= 0 && fileTabRefs[idx]) {
+      fileTabRefs[idx]?.scrollIntoView({ inline: "nearest", behavior: "smooth" });
+    }
+  });
+
   return (
-    <header class="h-[52px] w-full bg-canvas-subtle border-b border-border-default px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 select-none">
+    <header class="relative z-20 h-[52px] w-full bg-canvas-subtle border-b border-border-default px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 select-none">
       {/* Left: Brand + Templates + Multi-file Tabs */}
       <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 md:flex-initial">
         <div class="flex items-center gap-2 pr-2 border-r border-border-default shrink-0">
           <img
             src={logoSvg}
-            alt="GitHub Issue Template Generator"
+            alt="GitHub Issue Form Builder"
             class="h-7 w-7 rounded-md object-cover border border-border-default/80 dark:border-border-default shrink-0"
           />
-          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden md:inline xl:hidden truncate">
-            Issue Templates
+          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden md:inline 2xl:hidden truncate">
+            Issue Form Builder
           </span>
-          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden xl:inline truncate max-w-[210px]">
-            GitHub Issue Template Generator
+          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden 2xl:inline truncate max-w-[220px]">
+            GitHub Issue Form Builder
           </span>
         </div>
 
@@ -153,15 +163,16 @@ export default function TopBar(props: TopBarProps) {
         </Button>
 
         {/* Multi-file Tabs: role="tablist" owns only role="tab" children */}
-        <div class="flex items-center gap-1 min-w-0">
+        <div class="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial">
           <div
-            class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[34vw] sm:max-w-[28vw] lg:max-w-[26vw]"
+            class="flex items-center gap-1 overflow-x-auto scrollbar-thin max-w-full sm:max-w-[320px] md:max-w-[400px] lg:max-w-[480px] xl:max-w-[560px] p-0.5"
             role="tablist"
             aria-label="Template files"
           >
             <For each={props.files}>
               {(file, idx) => {
                 const isActive = () => file.id === props.activeFileId;
+                const isEditing = () => editingId() === file.id;
                 return (
                   <button
                     ref={(el) => (fileTabRefs[idx()] = el)}
@@ -169,10 +180,15 @@ export default function TopBar(props: TopBarProps) {
                     role="tab"
                     aria-selected={isActive()}
                     tabindex={isActive() ? 0 : -1}
-                    onClick={() => props.onSelectFile(file.id)}
+                    onClick={() => {
+                      if (!isEditing()) props.onSelectFile(file.id);
+                    }}
                     onDblClick={() => startRename(file)}
-                    onKeyDown={(e) => handleFileTabKeyDown(e, idx())}
-                    title="Click to switch · Double-click to rename"
+                    onKeyDown={(e) => {
+                      if (isEditing()) return;
+                      handleFileTabKeyDown(e, idx());
+                    }}
+                    title={`${file.filename} · Click to switch · Double-click to rename`}
                     class={`inline-flex items-center gap-1.5 min-h-8 md:min-h-7 px-2.5 rounded-md text-[12px] font-mono border transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                       isActive()
                         ? "bg-canvas-default text-fg-default border-border-default shadow-2xs dark:bg-canvas-default dark:text-fg-default dark:border-border-default"
@@ -180,35 +196,38 @@ export default function TopBar(props: TopBarProps) {
                     }`}
                   >
                     {fileIcon(file.kind)}
-                    <span class="truncate max-w-[120px]">{file.filename}</span>
+                    <Show
+                      when={isEditing()}
+                      fallback={<span class="truncate max-w-[130px] sm:max-w-[160px]">{file.filename}</span>}
+                    >
+                      <input
+                        type="text"
+                        aria-label={`Rename ${file.filename}`}
+                        value={draftName()}
+                        autofocus
+                        onClick={(e) => e.stopPropagation()}
+                        onInput={(e) => setDraftName(e.currentTarget.value)}
+                        onCompositionEnd={ime.onCompositionEnd}
+                        onBlur={() => commitRename(file.id)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === "Enter") {
+                            if (e.isComposing || ime.isConfirming(e)) return;
+                            e.preventDefault();
+                            commitRename(file.id);
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            setEditingId(null);
+                          }
+                        }}
+                        class="w-24 sm:w-28 bg-canvas-subtle dark:bg-canvas-inset px-1 py-0.5 rounded border border-accent-emphasis outline-none text-[12px] font-mono text-fg-default cursor-text"
+                      />
+                    </Show>
                   </button>
                 );
               }}
             </For>
           </div>
-
-          <Show when={editingId() !== null}>
-            <div class="flex items-center gap-1 h-8 md:h-7 px-2 rounded-md border border-accent-emphasis bg-canvas-default shrink-0">
-              <input
-                type="text"
-                aria-label="Rename template file"
-                value={draftName()}
-                autofocus
-                onInput={(e) => setDraftName(e.currentTarget.value)}
-                onCompositionEnd={ime.onCompositionEnd}
-                onBlur={() => editingId() && commitRename(editingId()!)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    if (e.isComposing || ime.isConfirming(e)) return;
-                    e.preventDefault();
-                    if (editingId()) commitRename(editingId()!);
-                  }
-                  if (e.key === "Escape") setEditingId(null);
-                }}
-                class="w-28 bg-transparent outline-none text-[12px] font-mono text-fg-default"
-              />
-            </div>
-          </Show>
 
           <div class="flex items-center gap-1 shrink-0">
             <Show when={editingId() !== props.activeFile.id}>
@@ -231,6 +250,16 @@ export default function TopBar(props: TopBarProps) {
               class="hidden sm:inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md text-fg-muted hover:text-fg-default hover:bg-canvas-inset dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
             >
               <CopyPlusIcon size={12} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              title={`Reset ${props.activeFile.filename} to default`}
+              aria-label={`Reset ${props.activeFile.filename} to default`}
+              onClick={() => props.onResetFile(props.activeFile.id)}
+              class="hidden sm:inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md text-fg-muted hover:text-fg-default hover:bg-canvas-inset dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+            >
+              <RotateCcwIcon size={12} aria-hidden="true" />
             </button>
 
             <Show when={props.files.length > 1}>
@@ -332,7 +361,7 @@ export default function TopBar(props: TopBarProps) {
           onClick={props.onOpenQuickInsert}
           title="Quick Insert & Commands (Cmd+K or /)"
           aria-label="Quick Insert and Commands (Cmd+K)"
-          class="hidden lg:inline-flex gap-1.5"
+          class="hidden md:inline-flex h-7 px-2 gap-1"
         >
           <CommandIcon size={12} />
           <span class="font-mono text-[11px] text-fg-muted">K</span>

@@ -98,7 +98,7 @@ export default function ChipInput(props: ChipInputProps) {
         onBlur={() => {
           if (draft().trim()) addChip(draft());
         }}
-        class="flex-1 min-w-[90px] bg-transparent text-[13px] text-fg-default placeholder:text-fg-muted outline-none py-0.5"
+        class="flex-1 min-w-[90px] bg-transparent text-[13px] text-fg-default placeholder:text-fg-muted outline-none py-0.5 cursor-text"
       />
     </div>
   );

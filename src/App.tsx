@@ -7,11 +7,20 @@ import { BLOCK_CATALOG, BlockTypeIcon } from "./components/BlockMeta";
 import CanvasPane, { type CanvasMode } from "./components/CanvasPane";
 import InspectorRail, { type RailTab } from "./components/InspectorRail";
 import Button from "./components/ui/Button";
-import { createDefaultWorkspace, createEmptyYamlData } from "./data/presets";
+import { trackVisit } from "./lib/abacus";
+import {
+  createDefaultWorkspace,
+  createEmptyConfigData,
+  createEmptyMarkdownData,
+  createEmptyYamlData,
+  createWorkspaceFileFromPreset,
+  PRESET_TEMPLATES,
+} from "./data/presets";
 import { validateWorkspaceFile } from "./utils/validator";
 import { decodeDraftHash } from "./utils/shareHash";
 import { prefersReducedMotion } from "./utils/focusTrap";
 import { createCopyFeedback, createTimeout } from "./utils/timers";
+import { createPopupStack } from "./utils/popupStack";
 import {
   createEmptyBlock,
   dedupeSlug,
@@ -38,7 +47,7 @@ const ShortcutsModal = lazy(() => import("./components/ShortcutsModal"));
 import QuickInsertModal from "./components/QuickInsertModal";
 
 const MAX_HISTORY = 40;
-const STORAGE_KEY = "gitg:workspace-v2";
+const STORAGE_KEY = "gitg:workspace-v3";
 const THEME_STORAGE_KEY = "gitg:theme";
 type ThemeScheme = "light" | "dark";
 
@@ -92,6 +101,9 @@ const App: Component = () => {
   // Undo/Redo stacks
   const [undoStack, setUndoStack] = createSignal<WorkspaceFile[][]>([]);
   const [redoStack, setRedoStack] = createSignal<WorkspaceFile[][]>([]);
+
+  // Abacus total visited counter state
+  const [visitCount, setVisitCount] = createSignal<number | null>(null);
 
   // Theme state (system default via prefers-color-scheme, plus optional localStorage override)
   const colorSchemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
@@ -169,6 +181,14 @@ const App: Component = () => {
     colorSchemeMedia.addEventListener("change", onSystemThemeChange);
     window.addEventListener("storage", onStorageChange);
     window.addEventListener("beforeunload", flushWorkspaceToStorage);
+
+    // Abacus total visited tracking (increments in prod with session guard, reads in dev)
+    trackVisit()
+      .then((val) => {
+        if (typeof val === "number") setVisitCount(val);
+      })
+      .catch(() => {});
+
     onCleanup(() => {
       stopPaletteDrag?.();
       colorSchemeMedia.removeEventListener("change", onSystemThemeChange);
@@ -177,14 +197,17 @@ const App: Component = () => {
     });
   });
 
-  // Canvas, Inspector & Modal state
+  // Canvas & Inspector state
   const [mode, setMode] = createSignal<CanvasMode>("edit");
   const [railTab, setRailTab] = createSignal<RailTab>("metadata");
-  const [mobileInspectorOpen, setMobileInspectorOpen] = createSignal(false);
-  const [galleryOpen, setGalleryOpen] = createSignal(false);
-  const [exportOpen, setExportOpen] = createSignal(false);
-  const [quickInsertOpen, setQuickInsertOpen] = createSignal(false);
-  const [shortcutsOpen, setShortcutsOpen] = createSignal(false);
+
+  // Popup LIFO Stack (Gallery, Export, QuickInsert, Shortcuts, MobileDrawer)
+  const popups = createPopupStack();
+  const mobileInspectorOpen = () => popups.isOpen("mobileInspector");
+  const galleryOpen = () => popups.isOpen("gallery");
+  const exportOpen = () => popups.isOpen("export");
+  const quickInsertOpen = () => popups.isOpen("quickInsert");
+  const shortcutsOpen = () => popups.isOpen("shortcuts");
 
   // Selection, hover, & jump-pulse state
   const [selectedBlockUid, setSelectedBlockUid] = createSignal<string | null>(null);
@@ -256,7 +279,7 @@ const App: Component = () => {
       if (!dragging && Math.hypot(dx, dy) < 5) return;
       if (!dragging) {
         dragging = true;
-        setMobileInspectorOpen(false);
+        popups.remove("mobileInspector");
         if (mode() !== "edit") setMode("edit");
         requestAnimationFrame(cacheCanvasGeometry);
         cacheCanvasGeometry();
@@ -323,24 +346,14 @@ const App: Component = () => {
     selectBlock(null);
   };
 
-  // Debounced validation (400ms pause after typing, or immediate on blur/action)
-  const [validatedIssues, setValidatedIssues] = createSignal<ValidationIssue[]>(
-    validateWorkspaceFile(initial.files[0], initial.files)
-  );
-  const validateTimeout = createTimeout();
+  // Real-time reactive validation strictly synchronized with inline field errors and footer status
+  const validatedIssues = createMemo<ValidationIssue[]>(() => {
+    return validateWorkspaceFile(activeFile(), files());
+  });
 
   const runValidationNow = () => {
-    validateTimeout.clear();
-    setValidatedIssues(validateWorkspaceFile(activeFile(), files()));
+    // Kept for interface compatibility with InspectorRail
   };
-
-  createEffect(() => {
-    const f = activeFile();
-    const all = files();
-    validateTimeout.schedule(() => {
-      setValidatedIssues(validateWorkspaceFile(f, all));
-    }, 400);
-  });
 
   const issueCount = createMemo(() => ({
     errors: validatedIssues().filter((i) => i.severity === "error").length,
@@ -427,7 +440,7 @@ const App: Component = () => {
     });
     selectBlock(block.uid);
     setMode("edit");
-    setMobileInspectorOpen(false);
+    popups.remove("mobileInspector");
     requestAnimationFrame(() => {
       const card = document.getElementById(`block-card-${block.uid}`);
       card?.scrollIntoView({
@@ -514,7 +527,54 @@ const App: Component = () => {
     if (selectedBlockUid() === removed.uid) {
       selectBlock(null);
     }
+    if (hoveredBlockUid() === removed.uid) {
+      setHoveredBlockUid(null);
+    }
+    // Clear DOM focus inside the canvas so Solid <Index> DOM reuse does not
+    // leave :focus / :focus-within on the card that slides into this slot.
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest("[data-canvas-dropzone]")
+    ) {
+      document.activeElement.blur();
+    }
     showUndoToast(`Removed “${label}”`);
+    requestAnimationFrame(runValidationNow);
+  };
+
+  const handleResetFile = (id: string) => {
+    const file = files().find((f) => f.id === id);
+    if (!file) return;
+    const confirmed = window.confirm(
+      `Reset "${file.filename}" back to its blank template state? Unsaved changes will be discarded.`
+    );
+    if (!confirmed) return;
+
+    const matchingPreset = PRESET_TEMPLATES.find((p) => p.filename === file.filename);
+    const resetFile: WorkspaceFile = matchingPreset
+      ? {
+          ...createWorkspaceFileFromPreset(matchingPreset),
+          id: file.id,
+          filename: file.filename,
+        }
+      : {
+          id: file.id,
+          filename: file.filename,
+          kind: file.kind,
+          yaml: createEmptyYamlData(file.filename.replace(/\.ya?ml$/, "")),
+          markdown: createEmptyMarkdownData(),
+          config: createEmptyConfigData(),
+        };
+
+    commitFilesChange((prev) => prev.map((f) => (f.id === id ? resetFile : f)), true);
+    if (activeFileId() === id) {
+      if (resetFile.kind === "yaml" && resetFile.yaml.body.length > 0) {
+        selectBlock(resetFile.yaml.body[0].uid);
+      } else {
+        selectBlock(null);
+      }
+    }
+    showUndoToast(`Reset "${file.filename}" to default`);
     requestAnimationFrame(runValidationNow);
   };
 
@@ -633,7 +693,7 @@ const App: Component = () => {
   const handleJumpToField = (uid: string) => {
     selectBlock(uid);
     setMode("edit");
-    setMobileInspectorOpen(false);
+    popups.remove("mobileInspector");
     requestAnimationFrame(() => {
       document.getElementById(`block-card-${uid}`)?.scrollIntoView({
         behavior: scrollBehavior(),
@@ -670,7 +730,8 @@ const App: Component = () => {
     }
 
     setMode("edit");
-    setMobileInspectorOpen(!isCanvasTarget);
+    if (!isCanvasTarget) popups.push("mobileInspector");
+    else popups.remove("mobileInspector");
 
     requestAnimationFrame(() => {
       if (issue.targetBlockUid && activeFile().kind === "yaml") {
@@ -722,7 +783,9 @@ const App: Component = () => {
     return { ok: true };
   };
 
-  const handleCopyCode = () => copyCode(serializeWorkspaceFile(activeFile()));
+  const handleCopyCode = () => {
+    copyCode(serializeWorkspaceFile(activeFile()));
+  };
 
   const handleLoadPreset = (file: WorkspaceFile, openMode: "new-tab" | "replace-active") => {
     if (openMode === "replace-active") {
@@ -777,31 +840,27 @@ const App: Component = () => {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setQuickInsertOpen((o) => !o);
+        popups.toggle("quickInsert");
         return;
       }
 
       if (
         e.key === "/" &&
         !isTyping &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !shortcutsOpen()
+        !popups.hasPopups()
       ) {
         e.preventDefault();
-        setQuickInsertOpen(true);
+        popups.push("quickInsert");
         return;
       }
 
       if (
         e.key === "?" &&
         !isTyping &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !quickInsertOpen()
+        !popups.isOpen("shortcuts")
       ) {
         e.preventDefault();
-        setShortcutsOpen((o) => !o);
+        popups.push("shortcuts");
         return;
       }
 
@@ -832,16 +891,13 @@ const App: Component = () => {
         return;
       }
 
-      if (
-        e.key === "Escape" &&
-        !quickInsertOpen() &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !shortcutsOpen()
-      ) {
-        if (mobileInspectorOpen()) {
-          setMobileInspectorOpen(false);
-        } else if (selectedBlockUid()) {
+      if (e.key === "Escape") {
+        if (popups.hasPopups()) {
+          e.preventDefault();
+          popups.pop();
+          return;
+        }
+        if (selectedBlockUid()) {
           selectBlock(null);
         }
       }
@@ -863,6 +919,7 @@ const App: Component = () => {
         onAddFile={handleAddFile}
         onDuplicateFile={handleDuplicateFile}
         onCloseFile={handleCloseFile}
+        onResetFile={handleResetFile}
         onRenameFile={handleRenameFile}
         canUndo={undoStack().length > 0}
         canRedo={redoStack().length > 0}
@@ -871,10 +928,10 @@ const App: Component = () => {
         saveStatus={saveStatus()}
         theme={theme()}
         onToggleTheme={handleToggleTheme}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onOpenQuickInsert={() => setQuickInsertOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-        onOpenExport={() => setExportOpen(true)}
+        onOpenGallery={() => popups.push("gallery")}
+        onOpenQuickInsert={() => popups.push("quickInsert")}
+        onOpenShortcuts={() => popups.push("shortcuts")}
+        onOpenExport={() => popups.push("export")}
         issueCount={issueCount()}
       />
 
@@ -922,7 +979,7 @@ const App: Component = () => {
             <button
               type="button"
               onClick={() => {
-                setMobileInspectorOpen(false);
+                popups.remove("mobileInspector");
                 handleModeChange(m);
               }}
               class={`flex-1 py-1.5 rounded text-[11px] font-medium capitalize cursor-pointer transition-colors ${
@@ -938,7 +995,7 @@ const App: Component = () => {
         <Button
           variety="secondary"
           size="sm"
-          onClick={() => setMobileInspectorOpen((o) => !o)}
+          onClick={() => popups.toggle("mobileInspector")}
           class="h-8 px-2.5 shrink-0"
         >
           Inspect
@@ -978,7 +1035,7 @@ const App: Component = () => {
         {/* Mobile Backdrop for Inspector Sheet */}
         <Show when={mobileInspectorOpen()}>
           <div
-            onClick={() => setMobileInspectorOpen(false)}
+            onClick={() => popups.remove("mobileInspector")}
             class="md:hidden fixed inset-0 z-30 bg-black/40 animate-backdrop-in"
           />
         </Show>
@@ -1004,12 +1061,15 @@ const App: Component = () => {
             onInsertBlock={(type) => handleInsertBlock(type)}
             onStartPaletteDrag={handleStartPaletteDrag}
             onMoveBlock={handleMoveBlock}
+            onDeleteBlock={handleDeleteBlock}
+            onDuplicateBlock={handleDuplicateBlock}
             onFocusIssue={handleFocusIssue}
             onUpdateYaml={handleUpdateYaml}
             onUpdateMarkdown={handleUpdateMarkdown}
             onToggleFormat={handleToggleFormat}
             onValidationTrigger={runValidationNow}
-            onCloseMobile={() => setMobileInspectorOpen(false)}
+            visitCount={visitCount()}
+            onCloseMobile={() => popups.remove("mobileInspector")}
           />
         </div>
 
@@ -1019,9 +1079,9 @@ const App: Component = () => {
             <div
               role="status"
               aria-live="polite"
-              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-border-default bg-fg-default text-fg-default shadow-xl flex items-center gap-3 text-xs"
+              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-border-default/40 bg-[#1f2328] dark:bg-[#21262d] text-white shadow-xl flex items-center gap-3 text-xs"
             >
-              <span>{toast().message}</span>
+              <span class="font-medium text-white">{toast().message}</span>
               <button
                 type="button"
                 onClick={handleUndo}
@@ -1034,7 +1094,7 @@ const App: Component = () => {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setUndoToast(null)}
-                class="min-h-6 min-w-6 inline-flex items-center justify-center text-fg-muted hover:text-white cursor-pointer rounded"
+                class="min-h-6 min-w-6 inline-flex items-center justify-center text-white/70 hover:text-white cursor-pointer rounded"
               >
                 <XIcon size={13} aria-hidden="true" />
               </button>
@@ -1071,7 +1131,7 @@ const App: Component = () => {
         <Suspense>
           <TemplateGalleryModal
             open={galleryOpen()}
-            onClose={() => setGalleryOpen(false)}
+            onClose={() => popups.remove("gallery")}
             onLoadPreset={handleLoadPreset}
           />
         </Suspense>
@@ -1081,7 +1141,7 @@ const App: Component = () => {
         <Suspense>
           <ExportModal
             open={exportOpen()}
-            onClose={() => setExportOpen(false)}
+            onClose={() => popups.remove("export")}
             files={files()}
             activeFile={activeFile()}
             issues={validatedIssues()}
@@ -1091,20 +1151,22 @@ const App: Component = () => {
 
       <QuickInsertModal
         open={quickInsertOpen()}
-        onClose={() => setQuickInsertOpen(false)}
+        onClose={() => popups.remove("quickInsert")}
         files={files()}
+        activeFileId={activeFile().id}
         canInsertBlock={activeFile().kind === "yaml"}
         onInsertBlock={(type) => handleInsertBlock(type)}
         onSelectFile={handleSelectFile}
+        onResetFile={handleResetFile}
         onModeChange={handleModeChange}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onOpenExport={() => setExportOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenGallery={() => popups.push("gallery")}
+        onOpenExport={() => popups.push("export")}
+        onOpenShortcuts={() => popups.push("shortcuts")}
       />
 
       <Show when={shortcutsOpen()}>
         <Suspense>
-          <ShortcutsModal open={shortcutsOpen()} onClose={() => setShortcutsOpen(false)} />
+          <ShortcutsModal open={shortcutsOpen()} onClose={() => popups.remove("shortcuts")} />
         </Suspense>
       </Show>
     </div>

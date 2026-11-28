@@ -66,8 +66,8 @@
   --canvas-overlay: #ffffff;
 
   --fg-default: #1f2328;
-  --fg-muted: #59636e;
-  --fg-subtle: #8c959f;
+  --fg-muted: #4b5563;
+  --fg-subtle: #656d76;
   --fg-on-emphasis: #ffffff;
 
   --border-default: #d1d9e0;
@@ -177,8 +177,8 @@
     --canvas-overlay: #ffffff;
 
     --fg-default: #1f2328;
-    --fg-muted: #59636e;
-    --fg-subtle: #8c959f;
+    --fg-muted: #4b5563;
+    --fg-subtle: #656d76;
     --fg-on-emphasis: #ffffff;
 
     --border-default: #d1d9e0;
@@ -354,6 +354,22 @@
   ::selection {
     background-color: var(--selection-bg);
   }
+
+  /* Enforce proper cursors for form inputs across all browsers and container contexts */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  textarea {
+    cursor: text;
+  }
+
+  input:disabled,
+  textarea:disabled {
+    cursor: not-allowed;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    cursor: pointer;
+  }
 }
 
 /* Subtle Primer scrollbars (standard CSS first, WebKit fallback gated) */
@@ -403,78 +419,82 @@
   }
 }
 
-/* Native Modal Dialogs (Top Layer) */
-dialog.gitg-dialog {
-  margin: auto;
-  padding: 0;
-  background: transparent;
-  color: inherit;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100dvh - 2rem);
-  opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 200ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  transition-behavior: allow-discrete;
-}
-
-dialog.gitg-dialog[open] {
-  opacity: 1;
-
-  @starting-style {
-    opacity: 0;
-  }
-}
-
-dialog.gitg-dialog.gitg-dialog-flex[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-dialog.gitg-dialog.gitg-dialog-top {
-  margin-top: 14vh;
-  margin-bottom: auto;
-}
-
-@media (prefers-reduced-motion: no-preference) {
+/* Native Modal Dialogs (Top Layer) — layered so Tailwind utilities (max-w-*, max-h-*) take precedence */
+@layer components {
   dialog.gitg-dialog {
-    transform: translateY(8px) scale(0.98);
+    margin: auto;
+    padding: 0;
+    background-color: var(--canvas-default);
+    color: var(--fg-default);
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    opacity: 0;
+    transition-property: opacity, transform, display, overlay;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-behavior: allow-discrete;
   }
+
   dialog.gitg-dialog[open] {
-    transform: translateY(0) scale(1);
+    opacity: 1;
 
     @starting-style {
-      transform: translateY(8px) scale(0.98);
+      opacity: 0;
     }
   }
-}
 
-dialog.gitg-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog.gitg-dialog::backdrop {
-  background-color: rgba(0, 0, 0, 0);
-  overflow: hidden;
-  overscroll-behavior: contain;
-  transition-property: background-color, display, overlay;
-  transition-duration: 160ms;
-  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  transition-behavior: allow-discrete;
-}
-
-dialog.gitg-dialog[open]::backdrop {
-  background-color: rgba(0, 0, 0, 0.5);
-
-  @starting-style {
-    background-color: rgba(0, 0, 0, 0);
+  dialog.gitg-dialog.gitg-dialog-flex[open] {
+    display: flex;
+    flex-direction: column;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  dialog.gitg-dialog,
+  dialog.gitg-dialog.gitg-dialog-top {
+    margin-top: 10vh;
+    margin-bottom: auto;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.gitg-dialog {
+      transform: translateY(8px) scale(0.98);
+    }
+    dialog.gitg-dialog[open] {
+      transform: translateY(0) scale(1);
+
+      @starting-style {
+        transform: translateY(8px) scale(0.98);
+      }
+    }
+  }
+
+  dialog.gitg-dialog:modal {
+    overscroll-behavior: contain;
+  }
+
   dialog.gitg-dialog::backdrop {
-    transition-duration: 0.01ms;
+    background-color: rgba(0, 0, 0, 0);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    transition-property: background-color, display, overlay;
+    transition-duration: 160ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+    transition-behavior: allow-discrete;
+  }
+
+  dialog.gitg-dialog[open]::backdrop {
+    background-color: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+
+    @starting-style {
+      background-color: rgba(0, 0, 0, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog.gitg-dialog,
+    dialog.gitg-dialog::backdrop {
+      transition-duration: 0.01ms;
+    }
   }
 }
 

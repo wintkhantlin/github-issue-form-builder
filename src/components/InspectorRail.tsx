@@ -13,6 +13,10 @@ import CircleCheckIcon from "lucide-solid/icons/circle-check";
 import CircleExclamationIcon from "lucide-solid/icons/circle-exclamation-point";
 import TriangleExclamationIcon from "lucide-solid/icons/triangle-exclamation-point";
 import GripVerticalIcon from "lucide-solid/icons/grip-vertical";
+import ArrowUpIcon from "lucide-solid/icons/arrow-up";
+import ArrowDownIcon from "lucide-solid/icons/arrow-down";
+import TrashIcon from "lucide-solid/icons/trash";
+import CopyPlusIcon from "lucide-solid/icons/copy-plus";
 import Input from "./ui/Input";
 import Textarea from "./ui/Textarea";
 import Select from "./ui/Select";
@@ -69,11 +73,14 @@ interface InspectorRailProps {
   onInsertBlock: (type: BlockType) => void;
   onStartPaletteDrag: (type: BlockType, e: PointerEvent) => void;
   onMoveBlock: (fromIndex: number, toIndex: number) => void;
+  onDeleteBlock: (index: number) => void;
+  onDuplicateBlock?: (index: number) => void;
   onFocusIssue: (issue: ValidationIssue) => void;
   onUpdateYaml: (updater: (prev: YamlTemplateData) => YamlTemplateData) => void;
   onUpdateMarkdown: (updater: (prev: MarkdownTemplateData) => MarkdownTemplateData) => void;
   onToggleFormat: (kind: "yaml" | "markdown") => void;
   onValidationTrigger: () => void;
+  visitCount?: number | null;
   onCloseMobile?: () => void;
 }
 
@@ -430,16 +437,60 @@ export default function InspectorRail(props: InspectorRailProps) {
           <Show when={props.railTab === "field" && selectedBlock()}>
             {(blk) => (
               <div class="space-y-3.5 animate-fade-slide">
-                <div class="flex items-center justify-between">
-                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-canvas-inset text-fg-default dark:bg-canvas-subtle dark:text-fg-default">
-                    <BlockTypeIcon type={blk().type} size={11} />
-                    <span>{blk().type}</span>
-                  </span>
-                  <Show when={blk().id}>
-                    <span class="text-[11px] font-mono text-fg-muted">
-                      #{blk().id}
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-canvas-inset text-fg-default dark:bg-canvas-subtle dark:text-fg-default">
+                      <BlockTypeIcon type={blk().type} size={11} />
+                      <span>{blk().type}</span>
                     </span>
-                  </Show>
+                    <Show when={blk().id}>
+                      <span class="text-[11px] font-mono text-fg-muted truncate">
+                        #{blk().id}
+                      </span>
+                    </Show>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      disabled={selectedIndex() <= 0}
+                      title="Move field up (Alt+Up)"
+                      aria-label="Move field up"
+                      onClick={() => selectedIndex() > 0 && props.onMoveBlock(selectedIndex(), selectedIndex() - 1)}
+                      class="h-7 w-7 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                    >
+                      <ArrowUpIcon size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={selectedIndex() < 0 || selectedIndex() >= props.file.yaml.body.length - 1}
+                      title="Move field down (Alt+Down)"
+                      aria-label="Move field down"
+                      onClick={() => selectedIndex() >= 0 && selectedIndex() < props.file.yaml.body.length - 1 && props.onMoveBlock(selectedIndex(), selectedIndex() + 1)}
+                      class="h-7 w-7 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                    >
+                      <ArrowDownIcon size={13} />
+                    </button>
+                    <Show when={props.onDuplicateBlock}>
+                      <button
+                        type="button"
+                        title="Duplicate field (Cmd+D)"
+                        aria-label="Duplicate field"
+                        onClick={() => selectedIndex() >= 0 && props.onDuplicateBlock!(selectedIndex())}
+                        class="h-7 w-7 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                      >
+                        <CopyPlusIcon size={13} />
+                      </button>
+                    </Show>
+                    <button
+                      type="button"
+                      title="Delete field"
+                      aria-label="Delete field"
+                      onClick={() => selectedIndex() >= 0 && props.onDeleteBlock(selectedIndex())}
+                      class="h-7 w-7 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+                    >
+                      <TrashIcon size={13} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Markdown Block Inspector */}
@@ -785,7 +836,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                       ),
                                     }));
                                   }}
-                                  class="rounded border-border-default accent-success-emphasis"
+                                  class="rounded border-border-default accent-success-emphasis cursor-pointer"
                                 />
                                 <span>Req</span>
                               </label>
@@ -1109,6 +1160,18 @@ export default function InspectorRail(props: InspectorRailProps) {
                     </div>
                   </div>
                 </Show>
+
+                {/* Delete Field Action in Inspector */}
+                <div class="pt-4 border-t border-border-subtle">
+                  <button
+                    type="button"
+                    onClick={() => selectedIndex() >= 0 && props.onDeleteBlock(selectedIndex())}
+                    class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md border border-danger-emphasis/40 text-danger-fg hover:bg-danger-subtle hover:border-danger-emphasis text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger-emphasis"
+                  >
+                    <TrashIcon size={13} />
+                    <span>Delete this field</span>
+                  </button>
+                </div>
               </div>
             )}
           </Show>
@@ -1234,8 +1297,9 @@ export default function InspectorRail(props: InspectorRailProps) {
                         {props.file.kind === "yaml" ? "description" : "about"}
                       </span>
                     </label>
-                    <Input
+                    <Textarea
                       id="field-meta-description"
+                      rows={3}
                       value={activeDescValue()}
                       invalid={descInvalid()}
                       placeholder="Shown on /issues/new/choose"
@@ -1264,6 +1328,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                     <button
                       ref={labelsTriggerRef}
                       type="button"
+                      title="Configure labels"
+                      aria-label="Configure labels"
                       aria-expanded={labelsOpen()}
                       aria-controls="labels-popover-panel"
                       onClick={() => {
@@ -1273,7 +1339,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       class="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-accent-fg dark:text-fg-muted dark:hover:text-accent-fg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                     >
                       <span>Labels</span>
-                      <SettingsIcon size={13} />
+                      <SettingsIcon size={13} aria-hidden="true" />
                     </button>
 
                     <Show when={labelsOpen()}>
@@ -1302,13 +1368,13 @@ export default function InspectorRail(props: InspectorRailProps) {
                             onInput={(e) => setLabelSearch(e.currentTarget.value)}
                           />
                         </div>
-                        <div class="max-h-36 overflow-y-auto space-y-0.5">
+                        <div class="max-h-52 overflow-y-auto space-y-0.5 pb-2 pr-1">
                           <For each={filteredLabels()}>
                             {(lbl) => {
                               const selected = () =>
                                 (props.file.kind === "yaml"
-                                  ? props.file.yaml.labels
-                                  : props.file.markdown.labels
+                                   ? props.file.yaml.labels
+                                   : props.file.markdown.labels
                                 ).includes(lbl.name);
                               return (
                                 <button
@@ -1403,6 +1469,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="py-3 space-y-2">
                     <button
                       type="button"
+                      title="Configure assignees"
+                      aria-label="Configure assignees"
                       aria-expanded={assigneesOpen()}
                       aria-controls="assignees-panel"
                       onClick={() => {
@@ -1412,7 +1480,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       class="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-accent-fg dark:text-fg-muted dark:hover:text-accent-fg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                     >
                       <span>Assignees</span>
-                      <SettingsIcon size={13} />
+                      <SettingsIcon size={13} aria-hidden="true" />
                     </button>
 
                     <Show when={assigneesOpen()}>
@@ -1603,19 +1671,19 @@ export default function InspectorRail(props: InspectorRailProps) {
                     <span class="font-mono tabular-nums">{props.file.yaml.body.length}</span>
                   </div>
                   <div class="space-y-0.5">
-                    <Index each={props.file.yaml.body}>
+                    <For each={props.file.yaml.body}>
                       {(blk, idx) => {
-                        const showLineBefore = () => outlineDrag.isDropIndicatorAt(idx);
-                        const isSelected = () => props.selectedBlockUid === blk().uid;
+                        const showLineBefore = () => outlineDrag.isDropIndicatorAt(idx());
+                        const isSelected = () => props.selectedBlockUid === blk.uid;
                         return (
                           <>
                             <Show when={showLineBefore()}>
                               <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-0.5" />
                             </Show>
                             <div
-                              ref={(el) => outlineDrag.setItemRef(idx, el)}
+                              ref={(el) => outlineDrag.setItemRef(idx(), el)}
                               class={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs transition-colors ${
-                                outlineDrag.dragFrom() === idx
+                                outlineDrag.dragFrom() === idx()
                                   ? "opacity-40 bg-canvas-inset"
                                   : isSelected()
                                     ? "bg-accent-subtle/70"
@@ -1625,38 +1693,78 @@ export default function InspectorRail(props: InspectorRailProps) {
                               <button
                                 type="button"
                                 title="Drag to reorder"
-                                aria-label={`Drag to reorder ${blk().label || blk().type}`}
-                                onPointerDown={(e) => outlineDrag.startDrag(e, idx)}
+                                aria-label={`Drag to reorder ${blk.label || blk.type}`}
+                                onPointerDown={(e) => outlineDrag.startDrag(e, idx())}
                                 class="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-fg-muted opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
                               >
                                 <GripVerticalIcon size={12} />
                               </button>
                               <button
                                 type="button"
-                                onClick={() => props.onJumpToField(blk().uid)}
+                                onClick={() => props.onJumpToField(blk.uid)}
                                 class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-fg-default cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                               >
                                 <BlockTypeIcon
-                                  type={blk().type}
+                                  type={blk.type}
                                   size={12}
                                   class="text-fg-muted shrink-0"
                                 />
                                 <span class="truncate flex-1">
-                                  {blk().type === "markdown"
-                                    ? blk().label || `Markdown #${idx + 1}`
-                                    : blk().label || `Untitled ${blk().type}`}
+                                  {blk.type === "markdown"
+                                    ? blk.label || `Markdown #${idx() + 1}`
+                                    : blk.label || `Untitled ${blk.type}`}
                                 </span>
-                                <Show when={blk().id}>
+                                <Show when={blk.id}>
                                   <span class="font-mono text-[10px] text-fg-muted shrink-0">
-                                    #{blk().id}
+                                    #{blk.id}
                                   </span>
                                 </Show>
                               </button>
+                              <div class="hidden group-hover:flex group-focus-within:flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={idx() === 0}
+                                  title="Move up"
+                                  aria-label={`Move ${blk.label || blk.type} up`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onMoveBlock(idx(), idx() - 1);
+                                  }}
+                                  class="h-6 w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-inset disabled:opacity-25 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-emphasis"
+                                >
+                                  <ArrowUpIcon size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx() === props.file.yaml.body.length - 1}
+                                  title="Move down"
+                                  aria-label={`Move ${blk.label || blk.type} down`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onMoveBlock(idx(), idx() + 1);
+                                  }}
+                                  class="h-6 w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-inset disabled:opacity-25 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-emphasis"
+                                >
+                                  <ArrowDownIcon size={11} />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Delete field"
+                                  aria-label={`Delete ${blk.label || blk.type}`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onDeleteBlock(idx());
+                                  }}
+                                  class="h-6 w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-danger-emphasis"
+                                >
+                                  <TrashIcon size={11} />
+                                </button>
+                              </div>
                             </div>
                           </>
                         );
                       }}
-                    </Index>
+                    </For>
                     <Show when={outlineDrag.isDropIndicatorAt(props.file.yaml.body.length)}>
                       <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-0.5" />
                     </Show>
@@ -1775,9 +1883,9 @@ export default function InspectorRail(props: InspectorRailProps) {
               >
                 Valid GitHub Schema ·{" "}
                 {props.file.kind === "yaml"
-                  ? `${props.file.yaml.body.length} fields`
+                  ? `${props.file.yaml.body.length} ${props.file.yaml.body.length === 1 ? "field" : "fields"}`
                   : props.file.kind === "config"
-                    ? `${props.file.config.contact_links.length} links`
+                    ? `${props.file.config.contact_links.length} ${props.file.config.contact_links.length === 1 ? "link" : "links"}`
                     : "Markdown"}{" "}
                 · {props.file.filename}
               </Show>
@@ -1794,8 +1902,16 @@ export default function InspectorRail(props: InspectorRailProps) {
           </Show>
         </button>
 
-        <div class="px-3.5 py-1.5 border-t border-border-subtle bg-canvas-subtle/70 dark:bg-canvas-inset/70 flex items-center justify-center">
+        <div class="px-3.5 py-1.5 border-t border-border-subtle bg-canvas-subtle/70 dark:bg-canvas-inset/70 flex items-center justify-between">
           <CreatorCredit />
+          <Show when={typeof props.visitCount === "number"}>
+            <span
+              class="font-mono text-xs text-fg-muted shrink-0 select-none"
+              title="Total site visits recorded by Abacus"
+            >
+              {props.visitCount!.toLocaleString()} visited
+            </span>
+          </Show>
         </div>
       </div>
     </aside>

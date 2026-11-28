@@ -9,14 +9,14 @@ interface ShortcutsModalProps {
 }
 
 const SHORTCUTS = [
-  { keys: ["⌘", "K"], alt: "/", desc: "Quick insert block, switch file, or run command" },
-  { keys: ["⌘", "D"], desc: "Duplicate selected block on canvas" },
-  { keys: ["Alt", "↑ / ↓"], desc: "Move selected block up or down" },
-  { keys: ["⌘", "Z"], desc: "Undo last edit (field, metadata, or YAML)" },
+  { keys: ["⌘", "K"], alt: "/", desc: "Search & quick insert" },
+  { keys: ["⌘", "D"], desc: "Duplicate selected block" },
+  { keys: ["Alt", "↑ / ↓"], desc: "Move block up or down" },
+  { keys: ["⌘", "Z"], desc: "Undo last edit" },
   { keys: ["⌘", "⇧", "Z"], desc: "Redo" },
-  { keys: ["⌘", "⇧", "C"], desc: "Copy active template YAML / Markdown" },
-  { keys: ["Esc"], desc: "Return from selected field to Template Metadata / close modal" },
-  { keys: ["Enter"], desc: "Add next option inside Dropdown or Checkboxes lists" },
+  { keys: ["⌘", "⇧", "C"], desc: "Copy active template YAML" },
+  { keys: ["Esc"], desc: "Deselect field / close" },
+  { keys: ["Enter"], desc: "Add next list option" },
 ];
 
 export default function ShortcutsModal(props: ShortcutsModalProps) {
@@ -36,61 +36,71 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-lg rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
+      class="gitg-dialog w-[min(360px,calc(100vw-2rem))] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
-      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
+      <div class="px-3.5 py-2.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
         <h1
           id="shortcuts-modal-title"
-          class="text-sm font-semibold text-fg-default"
+          class="text-xs font-semibold text-fg-default"
         >
-          Keyboard Shortcuts & GitHub Template Guide
+          Keyboard Shortcuts & Help
         </h1>
-        <Button variety="icon" autofocus aria-label="Close shortcuts dialog" onClick={props.onClose}>
-          <XIcon size={16} />
+        <Button variety="icon" size="sm" autofocus aria-label="Close shortcuts dialog" onClick={props.onClose}>
+          <XIcon size={14} />
         </Button>
       </div>
 
-        <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
-            <For each={SHORTCUTS}>
-              {(item) => (
-                <div class="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-canvas-default">
-                  <span class="text-fg-default">{item.desc}</span>
-                  <div class="flex items-center gap-1 shrink-0 font-mono text-[11px]">
-                    <For each={item.keys}>
-                      {(k) => (
-                        <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default">
-                          {k}
-                        </kbd>
-                      )}
-                    </For>
-                    <Show when={item.alt}>
-                      <span class="text-fg-muted">or</span>
-                      <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default">
-                        {item.alt}
+      <div class="p-3 space-y-2.5 max-h-[60vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
+        <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
+          <For each={SHORTCUTS}>
+            {(item) => (
+              <div class="px-2.5 py-1.5 flex items-center justify-between gap-2.5 text-xs bg-canvas-default">
+                <span class="text-fg-default text-[11.5px] truncate">{item.desc}</span>
+                <div class="flex items-center gap-1 shrink-0 font-mono text-[10px]">
+                  <For each={item.keys}>
+                    {(k) => (
+                      <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+                        {k}
                       </kbd>
-                    </Show>
-                  </div>
+                    )}
+                  </For>
+                  <Show when={item.alt}>
+                    <span class="text-fg-muted text-[10px]">or</span>
+                    <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default shadow-[0_1px_0_rgba(0,0,0,0.08)]">
+                      {item.alt}
+                    </kbd>
+                  </Show>
                 </div>
-              )}
-            </For>
-          </div>
-
-          <div class="p-3 rounded-lg bg-canvas-subtle border border-border-default space-y-1.5 text-xs text-fg-muted">
-            <div class="font-semibold text-fg-default">
-              GitHub Template File Types
-            </div>
-            <p>
-              <code class="font-mono text-fg-default">.yml</code> Issue Forms
-              enforce structured inputs & validations.{" "}
-              <code class="font-mono text-fg-default">.md</code> templates use
-              frontmatter + freeform Markdown.{" "}
-              <code class="font-mono text-fg-default">config.yml</code>{" "}
-              controls blank-issue creation and external links on{" "}
-              <code class="font-mono text-fg-default">/issues/new/choose</code>.
-            </p>
-          </div>
+              </div>
+            )}
+          </For>
         </div>
+
+        {/* Accessible Compact GitHub Issue Forms Reference */}
+        <details class="group rounded-lg bg-canvas-subtle/50 border border-border-default overflow-hidden text-[11.5px] text-fg-muted transition-colors">
+          <summary class="px-3 py-2 font-medium text-fg-default cursor-pointer select-none hover:bg-canvas-inset flex items-center justify-between focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-emphasis">
+            <span>About GitHub Issue Forms</span>
+            <span class="text-fg-muted font-normal text-[10px] group-open:rotate-180 transition-transform duration-150">
+              ▼
+            </span>
+          </summary>
+          <div class="px-3 pb-2.5 pt-1 space-y-2 border-t border-border-subtle">
+            <p class="leading-relaxed">
+              Export and save <code class="font-mono text-fg-default">.yml</code> files into your repo's{" "}
+              <code class="font-mono text-fg-default">.github/ISSUE_TEMPLATE/</code> directory for structured issue forms.
+            </p>
+            <div class="flex flex-wrap gap-1 items-center pt-0.5">
+              <span class="text-[10.5px] text-fg-muted">Supported fields:</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">markdown</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">input</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">textarea</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">dropdown</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">checkboxes</span>
+              <span class="px-1.5 py-0.5 rounded bg-canvas-inset border border-border-subtle font-mono text-[10px] text-fg-default">upload</span>
+            </div>
+          </div>
+        </details>
+      </div>
     </dialog>
   );
 }

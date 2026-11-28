@@ -1,3 +1,4 @@
+import { Match, Switch } from "solid-js";
 import TypeIcon from "lucide-solid/icons/type";
 import TextAlignStartIcon from "lucide-solid/icons/text-align-start";
 import ChevronsUpDownIcon from "lucide-solid/icons/chevrons-up-down";
@@ -21,18 +22,27 @@ export const BLOCK_CATALOG: Array<{
 
 export function BlockTypeIcon(props: { type: BlockType; size?: number; class?: string }) {
   const s = () => props.size ?? 14;
-  switch (props.type) {
-    case "markdown":
-      return <FileTextIcon size={s()} class={props.class} />;
-    case "input":
-      return <TypeIcon size={s()} class={props.class} />;
-    case "textarea":
-      return <TextAlignStartIcon size={s()} class={props.class} />;
-    case "dropdown":
-      return <ChevronsUpDownIcon size={s()} class={props.class} />;
-    case "checkboxes":
-      return <SquareCheckIcon size={s()} class={props.class} />;
-    case "upload":
-      return <PaperclipIcon size={s()} class={props.class} />;
-  }
+  return (
+    <Switch>
+      <Match when={props.type === "markdown"}>
+        <FileTextIcon size={s()} class={props.class} />
+      </Match>
+      <Match when={props.type === "input"}>
+        <TypeIcon size={s()} class={props.class} />
+      </Match>
+      <Match when={props.type === "textarea"}>
+        <TextAlignStartIcon size={s()} class={props.class} />
+      </Match>
+      <Match when={props.type === "dropdown"}>
+        <ChevronsUpDownIcon size={s()} class={props.class} />
+      </Match>
+      <Match when={props.type === "checkboxes"}>
+        <SquareCheckIcon size={s()} class={props.class} />
+      </Match>
+      <Match when={props.type === "upload"}>
+        <PaperclipIcon size={s()} class={props.class} />
+      </Match>
+    </Switch>
+  );
 }
+

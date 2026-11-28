@@ -32,6 +32,11 @@ export function createReorderDrag(
     e.stopPropagation();
     detachListeners?.();
 
+    // Prevent text selection across the page during drag
+    const prevUserSelect = document.body.style.userSelect;
+    document.body.style.userSelect = "none";
+    window.getSelection()?.removeAllRanges();
+
     const total = getTotal();
     const midpoints: number[] = [];
     for (let i = 0; i < total; i++) {
@@ -62,6 +67,7 @@ export function createReorderDrag(
     };
 
     const cleanup = () => {
+      document.body.style.userSelect = prevUserSelect;
       window.removeEventListener("pointermove", onMovePointer);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onUp);

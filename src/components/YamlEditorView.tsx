@@ -116,6 +116,36 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
         </div>
 
         <div class="flex items-center gap-3">
+          <Show when={yamlEditEnabled()}>
+            <div class="flex items-center gap-1.5">
+              <Button
+                variety="primary"
+                size="sm"
+                disabled={Boolean(yamlParseError())}
+                onClick={() => {
+                  if (!yamlParseError()) setYamlEditEnabled(false);
+                }}
+                title="Apply changes and exit direct editing"
+              >
+                <CheckIcon size={12} />
+                <span>Apply & Exit</span>
+              </Button>
+              <Button
+                variety="secondary"
+                size="sm"
+                onClick={() => {
+                  setYamlDraft(codeString());
+                  setYamlParseError(null);
+                  setConfirmDiscard(false);
+                  setYamlEditEnabled(false);
+                }}
+                title="Cancel changes and exit direct editing"
+              >
+                Cancel
+              </Button>
+            </div>
+          </Show>
+
           <div class="flex items-center gap-1.5 text-xs text-fg-muted">
             <span>Edit YAML directly</span>
             <Switch

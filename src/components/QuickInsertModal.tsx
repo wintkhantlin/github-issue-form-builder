@@ -5,6 +5,7 @@ import UploadIcon from "lucide-solid/icons/upload";
 import FileCodeIcon from "lucide-solid/icons/file-code";
 import EyeIcon from "lucide-solid/icons/eye";
 import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
+import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
 import { useModalDialog } from "../utils/focusTrap";
 import { createImeGuard } from "../utils/ime";
@@ -16,7 +17,7 @@ interface CommandItem {
   group: string;
   label: string;
   detail: string;
-  icon: "block" | "file" | "gallery" | "export" | "mode" | "help";
+  icon: "block" | "file" | "gallery" | "export" | "mode" | "help" | "reset";
   blockType?: BlockType;
   action: () => void;
 }
@@ -25,9 +26,11 @@ interface QuickInsertModalProps {
   open: boolean;
   onClose: () => void;
   files: WorkspaceFile[];
+  activeFileId?: string;
   canInsertBlock: boolean;
   onInsertBlock: (type: BlockType) => void;
   onSelectFile: (id: string) => void;
+  onResetFile?: (id: string) => void;
   onModeChange: (mode: CanvasMode) => void;
   onOpenGallery: () => void;
   onOpenExport: () => void;
@@ -59,7 +62,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       for (const b of BLOCK_CATALOG) {
         list.push({
           id: `insert-${b.type}`,
-          group: "Insert Form Block",
+          group: "Block",
           label: `Insert ${b.name}`,
           detail: b.hint,
           icon: "block",
@@ -69,14 +72,14 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       }
     }
     for (const m of [
-      { id: "edit", label: "Switch to Edit Mode", detail: "Direct canvas editing" },
-      { id: "test", label: "Switch to Test Mode", detail: "Simulate contributor submission" },
-      { id: "yaml", label: "Switch to YAML Mode", detail: "Inspect or edit YAML directly" },
-      { id: "chooser", label: "Switch to Chooser Preview", detail: "Preview /issues/new/choose" },
+      { id: "edit", label: "Edit Mode", detail: "Direct canvas editing" },
+      { id: "test", label: "Test Mode", detail: "Simulate contributor view" },
+      { id: "yaml", label: "YAML Mode", detail: "Inspect or edit raw YAML" },
+      { id: "chooser", label: "Chooser Preview", detail: "Preview /issues/new/choose" },
     ] as const) {
       list.push({
         id: `mode-${m.id}`,
-        group: "Canvas Mode",
+        group: "Mode",
         label: m.label,
         detail: m.detail,
         icon: "mode",
@@ -86,7 +89,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
     for (const f of props.files) {
       list.push({
         id: `file-${f.id}`,
-        group: "Switch File Tab",
+        group: "File",
         label: f.filename,
         detail: f.kind === "yaml" ? f.yaml.name || "YAML Form" : f.kind,
         icon: "file",
@@ -95,28 +98,39 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
     }
     list.push({
       id: "open-gallery",
-      group: "Workspace",
-      label: "Browse Template Gallery & Import",
-      detail: "Load presets or paste raw YAML / URL",
+      group: "Action",
+      label: "Template Gallery",
+      detail: "Load presets or import YAML",
       icon: "gallery",
       action: props.onOpenGallery,
     });
     list.push({
       id: "open-export",
-      group: "Workspace",
-      label: "Export & Ship to GitHub",
-      detail: "Copy, download .github zip, build prefill URL",
+      group: "Action",
+      label: "Export & Ship",
+      detail: "Copy YAML or download zip bundle",
       icon: "export",
       action: props.onOpenExport,
     });
     list.push({
       id: "open-shortcuts",
       group: "Help",
-      label: "Keyboard Shortcuts & Format Guide",
-      detail: "View hotkeys and .yml / .md / config.yml guide",
+      label: "Keyboard Shortcuts",
+      detail: "View hotkeys & format guide",
       icon: "help",
       action: props.onOpenShortcuts,
     });
+    if (props.onResetFile && props.activeFileId) {
+      const activeFile = props.files.find((f) => f.id === props.activeFileId);
+      list.push({
+        id: "reset-active-template",
+        group: "Reset",
+        label: `Reset ${activeFile ? activeFile.filename : "Template"}`,
+        detail: "Discard edits and restore defaults",
+        icon: "reset",
+        action: () => props.onResetFile!(props.activeFileId!),
+      });
+    }
     return list;
   });
 
@@ -186,16 +200,17 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       {...({ closedby: "any" } as Record<string, string>)}
       onKeyDown={handlePaletteKeyDown}
       onMouseDown={(e) => {
-        // Keep keyboard focus anchored in the search input when interacting inside palette
-        if (e.target !== inputRef) {
+        // Keep keyboard focus anchored in the search input when interacting inside palette,
+        // without blocking clicks on the outer <dialog> backdrop.
+        if (e.target !== inputRef && e.target !== dialogRef) {
           e.preventDefault();
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-border-default bg-canvas-overlay shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-[min(360px,calc(100vw-2rem))] rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
-      <div class="px-3.5 py-2.5 border-b border-border-default flex items-center gap-2.5">
-        <SearchIcon size={15} class="text-fg-muted shrink-0" />
+      <div class="px-3 py-2 border-b border-border-default flex items-center gap-2">
+        <SearchIcon size={14} class="text-fg-muted shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -207,20 +222,21 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           aria-activedescendant={activeOptionId()}
           aria-label="Search commands, blocks, and files"
           value={query()}
-          placeholder="Insert block, switch mode or file, or run action..."
+          placeholder="Search commands, blocks, files..."
           onCompositionEnd={ime.onCompositionEnd}
           onInput={(e) => {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
-          class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none"
+          onKeyDown={handlePaletteKeyDown}
+          class="flex-1 bg-transparent text-[12.5px] text-fg-default placeholder:text-fg-muted outline-none cursor-text"
         />
         <button
           type="button"
           tabIndex={-1}
           aria-label="Close quick insert palette"
           onClick={props.onClose}
-          class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border-default text-fg-muted hover:text-fg-default cursor-pointer"
+          class="text-[9.5px] font-mono px-1.5 py-0.5 rounded border border-border-default text-fg-muted hover:text-fg-default cursor-pointer"
         >
           ESC
         </button>
@@ -229,7 +245,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
         <Show
           when={filtered().length > 0}
           fallback={
-            <div class="py-8 text-center text-xs text-fg-muted p-1.5">
+            <div class="py-6 text-center text-xs text-fg-muted p-1.5">
               No matching commands or blocks.
             </div>
           }
@@ -238,7 +254,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             id="quick-insert-listbox"
             role="listbox"
             aria-label="Commands"
-            class="max-h-72 overflow-y-auto p-1.5 space-y-0.5"
+            class="max-h-60 overflow-y-auto p-1 space-y-0.5"
           >
             <For each={filtered()}>
               {(item, idx) => (
@@ -251,34 +267,36 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
                   aria-selected={cursor() === idx()}
                   onMouseEnter={() => setCursor(idx())}
                   onClick={() => runItem(item)}
-                  class={`w-full px-3 py-2 rounded-md flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
+                  class={`w-full px-2.5 py-1.5 rounded-md flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer ${
                     cursor() === idx()
                       ? "bg-accent-subtle text-accent-fg"
                       : "text-fg-default hover:bg-canvas-subtle"
                   }`}
                 >
-                  <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="flex items-center gap-2 min-w-0">
                     <span class="shrink-0 opacity-80">
                       {item.icon === "block" && item.blockType ? (
-                        <BlockTypeIcon type={item.blockType} size={14} />
+                        <BlockTypeIcon type={item.blockType} size={13} />
                       ) : item.icon === "gallery" ? (
-                        <LayoutGridIcon size={14} />
+                        <LayoutGridIcon size={13} />
                       ) : item.icon === "export" ? (
-                        <UploadIcon size={14} />
+                        <UploadIcon size={13} />
                       ) : item.icon === "mode" ? (
-                        <EyeIcon size={14} />
+                        <EyeIcon size={13} />
                       ) : item.icon === "help" ? (
-                        <CircleQuestionMarkIcon size={14} />
+                        <CircleQuestionMarkIcon size={13} />
+                      ) : item.icon === "reset" ? (
+                        <RotateCcwIcon size={13} class="text-danger-fg" />
                       ) : (
-                        <FileCodeIcon size={14} />
+                        <FileCodeIcon size={13} />
                       )}
                     </span>
                     <div class="min-w-0">
-                      <div class="text-[13px] font-medium truncate">{item.label}</div>
-                      <div class="text-[11px] opacity-75 truncate">{item.detail}</div>
+                      <div class="text-[12.5px] font-medium truncate">{item.label}</div>
+                      <div class="text-[10.5px] opacity-75 truncate">{item.detail}</div>
                     </div>
                   </div>
-                  <span class="text-[10.5px] font-mono opacity-75 shrink-0">{item.group}</span>
+                  <span class="text-[10px] font-mono opacity-70 shrink-0">{item.group}</span>
                 </button>
               )}
             </For>
