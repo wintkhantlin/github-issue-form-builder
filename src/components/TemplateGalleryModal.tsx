@@ -185,7 +185,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
       ref={dialogRef}
       aria-labelledby="gallery-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       {/* Header */}
       <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
@@ -307,7 +307,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
         </div>
 
         {/* Category Filter Pills + 3-Col Wireframe Grid */}
-        <div class="flex-1 overflow-y-auto p-5 space-y-4">
+        <div class="flex-1 overflow-y-auto p-5 space-y-4 bg-white dark:bg-[#0d1117]">
           <div class="flex flex-wrap items-center gap-1.5">
             <For each={CATEGORIES}>
               {(cat) => (
@@ -381,8 +381,14 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                     </div>
                   </div>
 
-                  <div class="text-[11px] font-mono text-fg-muted pt-1 border-t border-border-subtle w-full truncate">
-                    {preset.stats}
+                  <div class="text-[11px] font-mono text-fg-muted pt-2 border-t border-border-subtle w-full flex flex-wrap gap-1 leading-normal">
+                    <For each={preset.stats.split(" · ")}>
+                      {(badge) => (
+                        <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-canvas-subtle border border-border-subtle text-[10.5px]">
+                          {badge}
+                        </span>
+                      )}
+                    </For>
                   </div>
                 </button>
               )}

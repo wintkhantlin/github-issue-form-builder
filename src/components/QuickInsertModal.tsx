@@ -5,6 +5,7 @@ import UploadIcon from "lucide-solid/icons/upload";
 import FileCodeIcon from "lucide-solid/icons/file-code";
 import EyeIcon from "lucide-solid/icons/eye";
 import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
+import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
 import { useModalDialog } from "../utils/focusTrap";
 import { createImeGuard } from "../utils/ime";
@@ -16,7 +17,7 @@ interface CommandItem {
   group: string;
   label: string;
   detail: string;
-  icon: "block" | "file" | "gallery" | "export" | "mode" | "help";
+  icon: "block" | "file" | "gallery" | "export" | "mode" | "help" | "reset";
   blockType?: BlockType;
   action: () => void;
 }
@@ -25,9 +26,11 @@ interface QuickInsertModalProps {
   open: boolean;
   onClose: () => void;
   files: WorkspaceFile[];
+  activeFileId?: string;
   canInsertBlock: boolean;
   onInsertBlock: (type: BlockType) => void;
   onSelectFile: (id: string) => void;
+  onResetFile?: (id: string) => void;
   onModeChange: (mode: CanvasMode) => void;
   onOpenGallery: () => void;
   onOpenExport: () => void;
@@ -117,6 +120,17 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
       icon: "help",
       action: props.onOpenShortcuts,
     });
+    if (props.onResetFile && props.activeFileId) {
+      const activeFile = props.files.find((f) => f.id === props.activeFileId);
+      list.push({
+        id: "reset-active-template",
+        group: "Template Actions",
+        label: `Reset ${activeFile ? activeFile.filename : "Active Template"} to Default`,
+        detail: "Discard custom edits and restore original template (prompts to confirm)",
+        icon: "reset",
+        action: () => props.onResetFile!(props.activeFileId!),
+      });
+    }
     return list;
   });
 
@@ -192,7 +206,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-border-default bg-canvas-overlay shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-border-default bg-white dark:bg-[#161b22] shadow-2xl overflow-hidden"
     >
       <div class="px-3.5 py-2.5 border-b border-border-default flex items-center gap-2.5">
         <SearchIcon size={15} class="text-fg-muted shrink-0" />
@@ -213,7 +227,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
-          class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none"
+          class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none cursor-text"
         />
         <button
           type="button"
@@ -269,6 +283,8 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
                         <EyeIcon size={14} />
                       ) : item.icon === "help" ? (
                         <CircleQuestionMarkIcon size={14} />
+                      ) : item.icon === "reset" ? (
+                        <RotateCcwIcon size={14} class="text-danger-fg" />
                       ) : (
                         <FileCodeIcon size={14} />
                       )}

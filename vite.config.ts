@@ -14,5 +14,5 @@ export default defineConfig({
       dest: join(import.meta.dirname, 'dist', '~partytown'),
     }),
   ],
-  base: "/github-issue-template-generator"
+  base: "/github-issue-form-builder/"
 })

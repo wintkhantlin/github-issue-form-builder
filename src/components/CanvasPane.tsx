@@ -163,7 +163,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
           setInlineEdit(null);
         }
       }}
-      class={inputClass}
+      class={`cursor-text ${inputClass}`}
     />
   );
 
@@ -809,21 +809,26 @@ export default function CanvasPane(props: CanvasPaneProps) {
                   <input
                     id="yaml-test-title-input"
                     type="text"
-                    readOnly={props.mode === "edit"}
-                    tabIndex={props.mode === "edit" ? -1 : undefined}
                     value={
                       props.mode === "test"
                         ? testTitle()
                         : props.activeFile.yaml.title || ""
                     }
                     placeholder="Title"
-                    onInput={(e) => {
-                      if (props.mode === "test") setTestTitle(e.currentTarget.value);
+                    onFocus={() => {
+                      if (props.mode === "edit") props.onSelectBlock(null);
                     }}
-                    class={`w-full h-8 px-3 text-[14px] rounded-md border border-border-default bg-canvas-subtle dark:bg-canvas-default text-fg-default ${
-                      props.mode === "edit"
-                        ? "cursor-pointer focus:outline-none"
-                        : "focus:bg-canvas-default dark:focus:bg-canvas-default focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20"
+                    onInput={(e) => {
+                      if (props.mode === "test") {
+                        setTestTitle(e.currentTarget.value);
+                      } else {
+                        props.onUpdateYaml((p) => ({ ...p, title: e.currentTarget.value }));
+                      }
+                    }}
+                    class={`w-full h-8 px-3 text-[14px] rounded-md border border-border-default bg-canvas-subtle dark:bg-canvas-default text-fg-default cursor-text focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20 ${
+                      props.mode === "test"
+                        ? "focus:bg-canvas-default dark:focus:bg-canvas-default"
+                        : ""
                     }`}
                   />
                   <Show when={props.mode === "test" && testErrors()["__title"]}>
@@ -966,6 +971,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
                             <Show when={isEdit()}>
                               <div
                                 onClick={(e) => e.stopPropagation()}
+                                onPointerDown={(e) => {
+                                  e.stopPropagation();
+                                }}
+                                onMouseDown={(e) => {
+                                  e.stopPropagation();
+                                }}
                                 class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-1 px-1 py-0.5 rounded-md border border-border-default bg-canvas-overlay shadow-sm transition-opacity duration-150 ${
                                   isSelected()
                                     ? "opacity-100"
@@ -975,9 +986,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 <button
                                   type="button"
                                   title="Drag to reorder"
-                                  aria-label="Drag to reorder"
+                                  aria-label="Drag to reorder field"
                                   onPointerDown={(e) => reorder.startDrag(e, index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <GripVerticalIcon size={13} />
                                 </button>
@@ -985,9 +996,20 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   type="button"
                                   disabled={index === 0}
                                   title="Move up (Alt+Up)"
-                                  aria-label="Move up"
-                                  onClick={() => props.onMoveBlock(index, index - 1)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
+                                  aria-label="Move field up"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onMoveBlock(index, index - 1);
+                                  }}
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <ArrowUpIcon size={12} />
                                 </button>
@@ -995,18 +1017,40 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   type="button"
                                   disabled={index === props.activeFile.yaml.body.length - 1}
                                   title="Move down (Alt+Down)"
-                                  aria-label="Move down"
-                                  onClick={() => props.onMoveBlock(index, index + 1)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
+                                  aria-label="Move field down"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onMoveBlock(index, index + 1);
+                                  }}
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <ArrowDownIcon size={12} />
                                 </button>
                                 <button
                                   type="button"
                                   title="Duplicate (Cmd+D)"
-                                  aria-label="Duplicate block"
-                                  onClick={() => props.onDuplicateBlock(index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
+                                  aria-label="Duplicate field"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onDuplicateBlock(index);
+                                  }}
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <CopyPlusIcon size={12} />
                                 </button>
@@ -1014,8 +1058,19 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   type="button"
                                   title="Delete field"
                                   aria-label="Delete field"
-                                  onClick={() => props.onDeleteBlock(index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer"
+                                  onPointerDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onMouseDown={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                  }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    props.onDeleteBlock(index);
+                                  }}
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                                 >
                                   <TrashIcon size={12} />
                                 </button>
@@ -1120,7 +1175,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     class={`w-full h-8 px-2.5 text-[13px] rounded-md border border-border-default bg-canvas-default text-fg-default ${
                                       isEdit()
                                         ? "pointer-events-none"
-                                        : "focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20"
+                                        : "cursor-text focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20"
                                     }`}
                                   />
                                   <Show when={block().minLength && block().minLength! > 0}>
@@ -1221,7 +1276,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                             setTestValues((p) => ({ ...p, [uid]: v }));
                                           }}
                                           class={`w-full px-2.5 py-2 text-[13px] bg-transparent text-fg-default focus:outline-none ${
-                                            isEdit() ? "pointer-events-none " : ""
+                                            isEdit() ? "pointer-events-none " : "cursor-text "
                                           }${block().render ? "font-mono text-xs" : ""}`}
                                         />
                                       }
@@ -1347,7 +1402,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                                 [opt.id]: checked,
                                               }));
                                             }}
-                                            class="mt-1 rounded border-border-default accent-success-emphasis"
+                                            class="mt-1 rounded border-border-default accent-success-emphasis cursor-pointer"
                                           />
                                           <span class="flex items-center flex-wrap gap-1">
                                             <MarkdownPreview content={opt.label} class="inline" />

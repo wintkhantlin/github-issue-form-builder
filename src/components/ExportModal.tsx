@@ -97,7 +97,9 @@ function ExportModalDialog(props: ExportModalProps) {
     return `https://github.com/${slug}/issues/new?${params.toString()}`;
   });
 
-  const handleCopyCode = () => copyCode(code());
+  const handleCopyCode = () => {
+    copyCode(code());
+  };
 
   const handleDownloadZip = () => {
     const folder = target() === "discussion" ? ".github/DISCUSSION_TEMPLATE" : ".github/ISSUE_TEMPLATE";
@@ -129,7 +131,9 @@ function ExportModalDialog(props: ExportModalProps) {
     await copyShare(shareUrl);
   };
 
-  const handleCopyPrefill = () => copyPrefill(prefillUrl());
+  const handleCopyPrefill = () => {
+    copyPrefill(prefillUrl());
+  };
 
   const handleOpenDeepLink = (e: MouseEvent) => {
     if (!isRepoValid()) {
@@ -145,7 +149,7 @@ function ExportModalDialog(props: ExportModalProps) {
       ref={dialogRef}
       aria-labelledby="export-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-2xl rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-2xl rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -201,7 +205,7 @@ function ExportModalDialog(props: ExportModalProps) {
           </div>
         </div>
 
-        <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+        <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
           <Show when={errorCount() > 0}>
             <div
               role="alert"

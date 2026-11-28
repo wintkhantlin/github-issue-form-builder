@@ -14,6 +14,7 @@ import SettingsIcon from "lucide-solid/icons/settings";
 import CopyPlusIcon from "lucide-solid/icons/copy-plus";
 import CircleQuestionMarkIcon from "lucide-solid/icons/circle-question-mark";
 import PencilIcon from "lucide-solid/icons/pencil";
+import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
 import Button from "./ui/Button";
 import logoSvg from "../images/logo.svg";
 import { createImeGuard } from "../utils/ime";
@@ -30,6 +31,7 @@ interface TopBarProps {
   onAddFile: () => void;
   onDuplicateFile: (id: string) => void;
   onCloseFile: (id: string) => void;
+  onResetFile: (id: string) => void;
   onRenameFile: (id: string, filename: string) => void;
   canUndo: boolean;
   canRedo: boolean;
@@ -129,14 +131,14 @@ export default function TopBar(props: TopBarProps) {
         <div class="flex items-center gap-2 pr-2 border-r border-border-default shrink-0">
           <img
             src={logoSvg}
-            alt="GitHub Issue Template Generator"
+            alt="GitHub Issue Form Builder"
             class="h-7 w-7 rounded-md object-cover border border-border-default/80 dark:border-border-default shrink-0"
           />
-          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden md:inline xl:hidden truncate">
-            Issue Templates
+          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden md:inline 2xl:hidden truncate">
+            Issue Form Builder
           </span>
-          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden xl:inline truncate max-w-[210px]">
-            GitHub Issue Template Generator
+          <span class="font-semibold text-[13px] tracking-tight text-fg-default hidden 2xl:inline truncate max-w-[220px]">
+            GitHub Issue Form Builder
           </span>
         </div>
 
@@ -153,9 +155,9 @@ export default function TopBar(props: TopBarProps) {
         </Button>
 
         {/* Multi-file Tabs: role="tablist" owns only role="tab" children */}
-        <div class="flex items-center gap-1 min-w-0">
+        <div class="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial">
           <div
-            class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-[34vw] sm:max-w-[28vw] lg:max-w-[26vw]"
+            class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full sm:max-w-[320px] md:max-w-[400px] lg:max-w-[480px] xl:max-w-[560px]"
             role="tablist"
             aria-label="Template files"
           >
@@ -172,7 +174,7 @@ export default function TopBar(props: TopBarProps) {
                     onClick={() => props.onSelectFile(file.id)}
                     onDblClick={() => startRename(file)}
                     onKeyDown={(e) => handleFileTabKeyDown(e, idx())}
-                    title="Click to switch · Double-click to rename"
+                    title={`${file.filename} · Click to switch · Double-click to rename`}
                     class={`inline-flex items-center gap-1.5 min-h-8 md:min-h-7 px-2.5 rounded-md text-[12px] font-mono border transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                       isActive()
                         ? "bg-canvas-default text-fg-default border-border-default shadow-2xs dark:bg-canvas-default dark:text-fg-default dark:border-border-default"
@@ -180,7 +182,7 @@ export default function TopBar(props: TopBarProps) {
                     }`}
                   >
                     {fileIcon(file.kind)}
-                    <span class="truncate max-w-[120px]">{file.filename}</span>
+                    <span class="truncate max-w-[130px] sm:max-w-[160px]">{file.filename}</span>
                   </button>
                 );
               }}
@@ -205,7 +207,7 @@ export default function TopBar(props: TopBarProps) {
                   }
                   if (e.key === "Escape") setEditingId(null);
                 }}
-                class="w-28 bg-transparent outline-none text-[12px] font-mono text-fg-default"
+                class="w-28 bg-transparent outline-none text-[12px] font-mono text-fg-default cursor-text"
               />
             </div>
           </Show>
@@ -231,6 +233,16 @@ export default function TopBar(props: TopBarProps) {
               class="hidden sm:inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md text-fg-muted hover:text-fg-default hover:bg-canvas-inset dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
             >
               <CopyPlusIcon size={12} aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              title={`Reset ${props.activeFile.filename} to default`}
+              aria-label={`Reset ${props.activeFile.filename} to default`}
+              onClick={() => props.onResetFile(props.activeFile.id)}
+              class="hidden sm:inline-flex items-center justify-center h-8 w-8 md:h-7 md:w-7 rounded-md text-fg-muted hover:text-fg-default hover:bg-canvas-inset dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
+            >
+              <RotateCcwIcon size={12} aria-hidden="true" />
             </button>
 
             <Show when={props.files.length > 1}>

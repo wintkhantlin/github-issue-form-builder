@@ -7,7 +7,15 @@ import { BLOCK_CATALOG, BlockTypeIcon } from "./components/BlockMeta";
 import CanvasPane, { type CanvasMode } from "./components/CanvasPane";
 import InspectorRail, { type RailTab } from "./components/InspectorRail";
 import Button from "./components/ui/Button";
-import { createDefaultWorkspace, createEmptyYamlData } from "./data/presets";
+import { trackVisit } from "./lib/abacus";
+import {
+  createDefaultWorkspace,
+  createEmptyConfigData,
+  createEmptyMarkdownData,
+  createEmptyYamlData,
+  createWorkspaceFileFromPreset,
+  PRESET_TEMPLATES,
+} from "./data/presets";
 import { validateWorkspaceFile } from "./utils/validator";
 import { decodeDraftHash } from "./utils/shareHash";
 import { prefersReducedMotion } from "./utils/focusTrap";
@@ -38,7 +46,7 @@ const ShortcutsModal = lazy(() => import("./components/ShortcutsModal"));
 import QuickInsertModal from "./components/QuickInsertModal";
 
 const MAX_HISTORY = 40;
-const STORAGE_KEY = "gitg:workspace-v2";
+const STORAGE_KEY = "gitg:workspace-v3";
 const THEME_STORAGE_KEY = "gitg:theme";
 type ThemeScheme = "light" | "dark";
 
@@ -92,6 +100,9 @@ const App: Component = () => {
   // Undo/Redo stacks
   const [undoStack, setUndoStack] = createSignal<WorkspaceFile[][]>([]);
   const [redoStack, setRedoStack] = createSignal<WorkspaceFile[][]>([]);
+
+  // Abacus total visited counter state
+  const [visitCount, setVisitCount] = createSignal<number | null>(null);
 
   // Theme state (system default via prefers-color-scheme, plus optional localStorage override)
   const colorSchemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
@@ -169,6 +180,14 @@ const App: Component = () => {
     colorSchemeMedia.addEventListener("change", onSystemThemeChange);
     window.addEventListener("storage", onStorageChange);
     window.addEventListener("beforeunload", flushWorkspaceToStorage);
+
+    // Abacus total visited tracking (increments in prod with session guard, reads in dev)
+    trackVisit()
+      .then((val) => {
+        if (typeof val === "number") setVisitCount(val);
+      })
+      .catch(() => {});
+
     onCleanup(() => {
       stopPaletteDrag?.();
       colorSchemeMedia.removeEventListener("change", onSystemThemeChange);
@@ -507,14 +526,57 @@ const App: Component = () => {
     const removed = activeFile().yaml.body[index];
     if (!removed) return;
     const label = removed.label.trim() || removed.type;
+    const currentBody = activeFile().yaml.body;
     handleUpdateYaml((prev) => ({
       ...prev,
       body: prev.body.filter((_, i) => i !== index),
     }));
     if (selectedBlockUid() === removed.uid) {
-      selectBlock(null);
+      const remaining = currentBody.filter((_, i) => i !== index);
+      const nextTarget = remaining[Math.min(index, remaining.length - 1)];
+      if (nextTarget) {
+        selectBlock(nextTarget.uid);
+      } else {
+        selectBlock(null);
+      }
     }
     showUndoToast(`Removed “${label}”`);
+    requestAnimationFrame(runValidationNow);
+  };
+
+  const handleResetFile = (id: string) => {
+    const file = files().find((f) => f.id === id);
+    if (!file) return;
+    const confirmed = window.confirm(
+      `Reset "${file.filename}" back to its blank template state? Unsaved changes will be discarded.`
+    );
+    if (!confirmed) return;
+
+    const matchingPreset = PRESET_TEMPLATES.find((p) => p.filename === file.filename);
+    const resetFile: WorkspaceFile = matchingPreset
+      ? {
+          ...createWorkspaceFileFromPreset(matchingPreset),
+          id: file.id,
+          filename: file.filename,
+        }
+      : {
+          id: file.id,
+          filename: file.filename,
+          kind: file.kind,
+          yaml: createEmptyYamlData(file.filename.replace(/\.ya?ml$/, "")),
+          markdown: createEmptyMarkdownData(),
+          config: createEmptyConfigData(),
+        };
+
+    commitFilesChange((prev) => prev.map((f) => (f.id === id ? resetFile : f)), true);
+    if (activeFileId() === id) {
+      if (resetFile.kind === "yaml" && resetFile.yaml.body.length > 0) {
+        selectBlock(resetFile.yaml.body[0].uid);
+      } else {
+        selectBlock(null);
+      }
+    }
+    showUndoToast(`Reset "${file.filename}" to default`);
     requestAnimationFrame(runValidationNow);
   };
 
@@ -722,7 +784,9 @@ const App: Component = () => {
     return { ok: true };
   };
 
-  const handleCopyCode = () => copyCode(serializeWorkspaceFile(activeFile()));
+  const handleCopyCode = () => {
+    copyCode(serializeWorkspaceFile(activeFile()));
+  };
 
   const handleLoadPreset = (file: WorkspaceFile, openMode: "new-tab" | "replace-active") => {
     if (openMode === "replace-active") {
@@ -863,6 +927,7 @@ const App: Component = () => {
         onAddFile={handleAddFile}
         onDuplicateFile={handleDuplicateFile}
         onCloseFile={handleCloseFile}
+        onResetFile={handleResetFile}
         onRenameFile={handleRenameFile}
         canUndo={undoStack().length > 0}
         canRedo={redoStack().length > 0}
@@ -1004,11 +1069,14 @@ const App: Component = () => {
             onInsertBlock={(type) => handleInsertBlock(type)}
             onStartPaletteDrag={handleStartPaletteDrag}
             onMoveBlock={handleMoveBlock}
+            onDeleteBlock={handleDeleteBlock}
+            onDuplicateBlock={handleDuplicateBlock}
             onFocusIssue={handleFocusIssue}
             onUpdateYaml={handleUpdateYaml}
             onUpdateMarkdown={handleUpdateMarkdown}
             onToggleFormat={handleToggleFormat}
             onValidationTrigger={runValidationNow}
+            visitCount={visitCount()}
             onCloseMobile={() => setMobileInspectorOpen(false)}
           />
         </div>
@@ -1093,9 +1161,11 @@ const App: Component = () => {
         open={quickInsertOpen()}
         onClose={() => setQuickInsertOpen(false)}
         files={files()}
+        activeFileId={activeFile().id}
         canInsertBlock={activeFile().kind === "yaml"}
         onInsertBlock={(type) => handleInsertBlock(type)}
         onSelectFile={handleSelectFile}
+        onResetFile={handleResetFile}
         onModeChange={handleModeChange}
         onOpenGallery={() => setGalleryOpen(true)}
         onOpenExport={() => setExportOpen(true)}

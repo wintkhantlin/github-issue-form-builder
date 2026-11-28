@@ -36,7 +36,7 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-lg rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-lg rounded-xl border border-border-default bg-white dark:bg-[#0d1117] shadow-2xl overflow-hidden"
     >
       <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
         <h1
@@ -50,7 +50,7 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
         </Button>
       </div>
 
-        <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+        <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto bg-white dark:bg-[#0d1117]">
           <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
             <For each={SHORTCUTS}>
               {(item) => (
@@ -76,20 +76,34 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
             </For>
           </div>
 
-          <div class="p-3 rounded-lg bg-canvas-subtle border border-border-default space-y-1.5 text-xs text-fg-muted">
-            <div class="font-semibold text-fg-default">
-              GitHub Template File Types
+          {/* Accessible Collapsible About GitHub Issue Forms Section */}
+          <details class="group rounded-lg bg-canvas-subtle border border-border-default overflow-hidden text-xs text-fg-muted transition-colors">
+            <summary class="px-3.5 py-2.5 font-semibold text-fg-default cursor-pointer select-none hover:bg-canvas-inset flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis">
+              <span>About GitHub Issue Forms</span>
+              <span class="text-fg-muted font-normal text-[11px] group-open:rotate-180 transition-transform duration-150">
+                ▼
+              </span>
+            </summary>
+            <div class="px-3.5 pb-3 pt-1 space-y-2.5 border-t border-border-subtle">
+              <p>
+                <strong>GitHub Issue Forms (<code class="font-mono text-fg-default">.yml</code>)</strong> let maintainers design structured, interactive submission forms with required inputs, dropdowns, and checkboxes—ensuring contributors deliver clean, reproducible reports without missing context.
+              </p>
+              <div class="space-y-1">
+                <span class="font-semibold text-fg-default">Supported Form Field Types:</span>
+                <ul class="list-disc pl-4 space-y-0.5">
+                  <li><code class="font-mono text-fg-default">markdown</code> — Notices, contribution guidelines, or links</li>
+                  <li><code class="font-mono text-fg-default">input</code> — Single-line text with min_length & required validation</li>
+                  <li><code class="font-mono text-fg-default">textarea</code> — Multi-line text or code syntax blocks (bash, python, json)</li>
+                  <li><code class="font-mono text-fg-default">dropdown</code> — Single or multi-select option lists</li>
+                  <li><code class="font-mono text-fg-default">checkboxes</code> — Per-item required acknowledgments & pre-flight checklists</li>
+                  <li><code class="font-mono text-fg-default">upload</code> — Screenshots, logs, or reproduction archives</li>
+                </ul>
+              </div>
+              <p>
+                <strong>How to Ship:</strong> Export and commit files into your repository's <code class="font-mono text-fg-default">.github/ISSUE_TEMPLATE/</code> directory. Use <code class="font-mono text-fg-default">config.yml</code> to enable/disable blank issues and customize community links on <code class="font-mono text-fg-default">/issues/new/choose</code>.
+              </p>
             </div>
-            <p>
-              <code class="font-mono text-fg-default">.yml</code> Issue Forms
-              enforce structured inputs & validations.{" "}
-              <code class="font-mono text-fg-default">.md</code> templates use
-              frontmatter + freeform Markdown.{" "}
-              <code class="font-mono text-fg-default">config.yml</code>{" "}
-              controls blank-issue creation and external links on{" "}
-              <code class="font-mono text-fg-default">/issues/new/choose</code>.
-            </p>
-          </div>
+          </details>
         </div>
     </dialog>
   );
