@@ -9,7 +9,7 @@ export default defineConfig({
     solid(),
     devtools(),
     partytownVite({
-      dest: join(__dirname, 'dist', '~partytown'),
+      dest: join(import.meta.dirname, 'dist', '~partytown'),
     }),
   ],
   base: "/github-issue-template-generator"
