@@ -100,6 +100,19 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
             </div>
           </div>
         </details>
+
+        <div class="pt-0.5 flex items-center justify-between text-[11px] text-fg-muted">
+          <span>Open source on GitHub</span>
+          <a
+            href="https://github.com/wintkhantlin/github-issue-form-builder"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1 font-medium text-accent-fg hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-emphasis rounded-sm"
+          >
+            <span>wintkhantlin/github-issue-form-builder</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
       </div>
     </dialog>
   );
