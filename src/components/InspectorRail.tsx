@@ -234,14 +234,14 @@ export default function InspectorRail(props: InspectorRailProps) {
   return (
     <aside
       aria-label="Contextual Inspector"
-      class="w-full md:w-[340px] lg:w-[360px] shrink-0 h-full border-l border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] flex flex-col overflow-hidden"
+      class="w-full md:w-[340px] lg:w-[360px] shrink-0 h-full border-l border-border-default bg-canvas-default flex flex-col overflow-hidden"
     >
       {/* Inspector Header */}
       <Show
         when={props.mode !== "test"}
         fallback={
-          <div class="px-4 py-2.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
-            <span class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+          <div class="px-4 py-2.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between gap-2 shrink-0">
+            <span class="text-xs font-semibold text-fg-default">
               GitHub Issue Sidebar (Preview)
             </span>
             <Show when={props.onCloseMobile}>
@@ -257,11 +257,11 @@ export default function InspectorRail(props: InspectorRailProps) {
           </div>
         }
       >
-        <div class="px-3 py-2 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
+        <div class="px-3 py-2 border-b border-border-default bg-canvas-subtle flex items-center justify-between gap-2 shrink-0">
           <div
             role="tablist"
             aria-label="Inspector sections"
-            class="inline-flex flex-1 p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]"
+            class="inline-flex flex-1 p-0.5 rounded-md bg-canvas-inset border border-border-default"
           >
             <button
               type="button"
@@ -269,10 +269,10 @@ export default function InspectorRail(props: InspectorRailProps) {
               aria-selected={props.railTab === "field"}
               disabled={!selectedBlock()}
               onClick={() => props.onRailTabChange("field")}
-              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                 props.railTab === "field"
-                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
-                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+                  ? "bg-canvas-default text-fg-default shadow-2xs dark:bg-canvas-subtle dark:text-fg-default"
+                  : "text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default"
               }`}
             >
               Field
@@ -282,10 +282,10 @@ export default function InspectorRail(props: InspectorRailProps) {
               role="tab"
               aria-selected={props.railTab === "metadata"}
               onClick={() => props.onRailTabChange("metadata")}
-              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                 props.railTab === "metadata"
-                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
-                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+                  ? "bg-canvas-default text-fg-default shadow-2xs dark:bg-canvas-subtle dark:text-fg-default"
+                  : "text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default"
               }`}
             >
               Metadata
@@ -295,10 +295,10 @@ export default function InspectorRail(props: InspectorRailProps) {
               role="tab"
               aria-selected={props.railTab === "outline"}
               onClick={() => props.onRailTabChange("outline")}
-              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                 props.railTab === "outline"
-                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
-                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+                  ? "bg-canvas-default text-fg-default shadow-2xs dark:bg-canvas-subtle dark:text-fg-default"
+                  : "text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default"
               }`}
             >
               Outline
@@ -325,14 +325,14 @@ export default function InspectorRail(props: InspectorRailProps) {
           <Show
             when={props.file.kind !== "config"}
             fallback={
-              <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+              <p class="text-xs text-fg-muted">
                 Previewing chooser routing configuration.
               </p>
             }
           >
             <div class="space-y-4 text-xs animate-fade-slide">
-              <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
-                <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Assignees</div>
+              <div class="pb-3 border-b border-border-subtle space-y-1.5">
+                <div class="font-semibold text-fg-muted">Assignees</div>
                 <Show
                   when={
                     (props.file.kind === "yaml"
@@ -340,7 +340,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       : props.file.markdown.assignees
                     ).length > 0
                   }
-                  fallback={<div class="text-[#59636e] dark:text-[#8b949e]">No one</div>}
+                  fallback={<div class="text-fg-muted">No one</div>}
                 >
                   <div class="flex flex-wrap gap-2">
                     <For
@@ -351,8 +351,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                       }
                     >
                       {(user) => (
-                        <span class="inline-flex items-center gap-1.5 font-medium text-[#1f2328] dark:text-[#e6edf3]">
-                          <span class="h-4 w-4 rounded-full bg-[#d1d9e0] dark:bg-[#30363d] inline-flex items-center justify-center text-[9px] font-bold uppercase">
+                        <span class="inline-flex items-center gap-1.5 font-medium text-fg-default">
+                          <span class="h-4 w-4 rounded-full bg-border-default inline-flex items-center justify-center text-[9px] font-bold uppercase">
                             {user.replace(/^@/, "").slice(0, 1)}
                           </span>
                           <span>@{user.replace(/^@/, "")}</span>
@@ -363,8 +363,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                 </Show>
               </div>
 
-              <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
-                <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Labels</div>
+              <div class="pb-3 border-b border-border-subtle space-y-1.5">
+                <div class="font-semibold text-fg-muted">Labels</div>
                 <Show
                   when={
                     (props.file.kind === "yaml"
@@ -372,7 +372,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       : props.file.markdown.labels
                     ).length > 0
                   }
-                  fallback={<div class="text-[#59636e] dark:text-[#8b949e]">None yet</div>}
+                  fallback={<div class="text-fg-muted">None yet</div>}
                 >
                   <div class="flex flex-wrap gap-1.5">
                     <For
@@ -383,7 +383,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       }
                     >
                       {(lbl) => (
-                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ddf4ff] text-[#0969da] border border-[#54aeff]/40 dark:bg-[#388bfd]/15 dark:text-[#79c0ff] dark:border-[#388bfd]/40">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent-subtle text-accent-fg border border-accent-muted/40 dark:bg-accent-default/15 dark:text-accent-fg dark:border-accent-muted/40">
                           {lbl}
                         </span>
                       )}
@@ -393,25 +393,25 @@ export default function InspectorRail(props: InspectorRailProps) {
               </div>
 
               <Show when={props.file.kind === "yaml"}>
-                <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
-                  <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Type</div>
-                  <div class="text-[#1f2328] dark:text-[#e6edf3]">
+                <div class="pb-3 border-b border-border-subtle space-y-1.5">
+                  <div class="font-semibold text-fg-muted">Type</div>
+                  <div class="text-fg-default">
                     {props.file.yaml.type || (
-                      <span class="text-[#59636e] dark:text-[#8b949e]">None</span>
+                      <span class="text-fg-muted">None</span>
                     )}
                   </div>
                 </div>
 
-                <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
-                  <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Projects</div>
+                <div class="pb-3 border-b border-border-subtle space-y-1.5">
+                  <div class="font-semibold text-fg-muted">Projects</div>
                   <Show
                     when={props.file.yaml.projects.length > 0}
-                    fallback={<div class="text-[#59636e] dark:text-[#8b949e]">None yet</div>}
+                    fallback={<div class="text-fg-muted">None yet</div>}
                   >
                     <div class="flex flex-col gap-1">
                       <For each={props.file.yaml.projects}>
                         {(proj) => (
-                          <span class="font-mono text-[11px] text-[#1f2328] dark:text-[#e6edf3]">
+                          <span class="font-mono text-[11px] text-fg-default">
                             {proj}
                           </span>
                         )}
@@ -431,12 +431,12 @@ export default function InspectorRail(props: InspectorRailProps) {
             {(blk) => (
               <div class="space-y-3.5 animate-fade-slide">
                 <div class="flex items-center justify-between">
-                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-[#eaeef2] text-[#1f2328] dark:bg-[#21262d] dark:text-[#e6edf3]">
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-canvas-inset text-fg-default dark:bg-canvas-subtle dark:text-fg-default">
                     <BlockTypeIcon type={blk().type} size={11} />
                     <span>{blk().type}</span>
                   </span>
                   <Show when={blk().id}>
-                    <span class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e]">
+                    <span class="text-[11px] font-mono text-fg-muted">
                       #{blk().id}
                     </span>
                   </Show>
@@ -450,18 +450,18 @@ export default function InspectorRail(props: InspectorRailProps) {
                       <div class="flex items-center justify-between">
                         <label
                           for={`block-value-${blk().uid}`}
-                          class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+                          class="text-xs font-semibold text-fg-default"
                         >
-                          Markdown Notice <span class="text-[#cf222e]">*</span>
+                          Markdown Notice <span class="text-danger-fg">*</span>
                         </label>
-                        <div class="inline-flex p-0.5 rounded bg-[#eaeef2] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] text-[11px]">
+                        <div class="inline-flex p-0.5 rounded bg-canvas-inset border border-border-default text-[11px]">
                           <button
                             type="button"
                             onClick={() => setMdTab("write")}
                             class={`px-2 py-0.5 rounded cursor-pointer ${
                               mdTab() === "write"
-                                ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                                : "text-[#59636e] dark:text-[#9198a1]"
+                                ? "bg-white dark:bg-canvas-subtle font-medium text-fg-default"
+                                : "text-fg-muted"
                             }`}
                           >
                             Write
@@ -471,8 +471,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                             onClick={() => setMdTab("preview")}
                             class={`px-2 py-0.5 rounded cursor-pointer ${
                               mdTab() === "preview"
-                                ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                                : "text-[#59636e] dark:text-[#9198a1]"
+                                ? "bg-white dark:bg-canvas-subtle font-medium text-fg-default"
+                                : "text-fg-muted"
                             }`}
                           >
                             Preview
@@ -483,7 +483,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       <Show
                         when={mdTab() === "write"}
                         fallback={
-                          <div class="p-3 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50 min-h-[140px]">
+                          <div class="p-3 rounded-md border border-border-default bg-canvas-subtle/50 dark:bg-canvas-subtle/50 min-h-[140px]">
                             <MarkdownPreview content={blk().value} />
                           </div>
                         }
@@ -502,7 +502,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         />
                       </Show>
 
-                      <p class="text-[11px] text-[#59636e] dark:text-[#8b949e] leading-relaxed">
+                      <p class="text-[11px] text-fg-muted leading-relaxed">
                         Heading <code class="font-mono">#</code> lines are automatically escaped in
                         YAML, and <code class="font-mono">id</code> is omitted per GitHub’s schema.
                       </p>
@@ -513,9 +513,9 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-1">
                     <label
                       for={`block-label-${blk().uid}`}
-                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                      class="text-xs font-medium text-fg-default"
                     >
-                      Label <span class="text-[#cf222e]">*</span>
+                      Label <span class="text-danger-fg">*</span>
                     </label>
                     <Input
                       id={`block-label-${blk().uid}`}
@@ -526,7 +526,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       onInput={(e) => handleLabelUpdate(e.currentTarget.value)}
                     />
                     <Show when={!blk().label.trim()}>
-                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                      <p class="text-[11px] text-danger-fg">
                         Required: GitHub ignores fields without a label.
                       </p>
                     </Show>
@@ -535,7 +535,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-1">
                     <label
                       for={`block-desc-${blk().uid}`}
-                      class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]"
+                      class="text-xs font-medium text-fg-muted"
                     >
                       Description
                     </label>
@@ -555,7 +555,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                     <div class="space-y-1">
                       <label
                         for={`block-ph-${blk().uid}`}
-                        class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]"
+                        class="text-xs font-medium text-fg-muted"
                       >
                         Placeholder
                       </label>
@@ -591,10 +591,10 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <Show when={blk().type === "dropdown"}>
                     <div id={`block-options-${blk().uid}`} class="space-y-2">
                       <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
-                          Options <span class="text-[#cf222e]">*</span>
+                        <span class="text-xs font-medium text-fg-default">
+                          Options <span class="text-danger-fg">*</span>
                         </span>
-                        <span class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                        <span class="text-[10.5px] text-fg-muted">
                           Enter adds next
                         </span>
                       </div>
@@ -606,7 +606,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                               duplicateDropdownOptionSet().has(opt().trim().toLowerCase());
                             return (
                               <div class="flex items-center gap-1.5">
-                                <span class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e] w-4 text-right tabular-nums">
+                                <span class="text-[11px] font-mono text-fg-muted w-4 text-right tabular-nums">
                                   {optIdx + 1}.
                                 </span>
                                 <Input
@@ -679,7 +679,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         </Index>
                       </div>
                       <Show when={duplicateDropdownOptionSet().size > 0}>
-                        <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                        <p class="text-[11px] text-danger-fg">
                           Duplicate option values detected — GitHub rejects duplicate dropdown
                           options.
                         </p>
@@ -706,10 +706,10 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <Show when={blk().type === "checkboxes"}>
                     <div id={`block-options-${blk().uid}`} class="space-y-2">
                       <div class="flex items-center justify-between">
-                        <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
-                          Checkbox Rows <span class="text-[#cf222e]">*</span>
+                        <span class="text-xs font-medium text-fg-default">
+                          Checkbox Rows <span class="text-danger-fg">*</span>
                         </span>
-                        <span class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                        <span class="text-[10.5px] text-fg-muted">
                           Validated per item
                         </span>
                       </div>
@@ -771,7 +771,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                               />
                               <label
                                 title="Required checkbox"
-                                class="flex items-center gap-1 text-[11px] text-[#59636e] dark:text-[#9198a1] shrink-0 cursor-pointer"
+                                class="flex items-center gap-1 text-[11px] text-fg-muted shrink-0 cursor-pointer"
                               >
                                 <input
                                   type="checkbox"
@@ -785,7 +785,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                       ),
                                     }));
                                   }}
-                                  class="rounded border-[#d1d9e0] accent-[#1f883d]"
+                                  class="rounded border-border-default accent-success-emphasis"
                                 />
                                 <span>Req</span>
                               </label>
@@ -833,7 +833,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                     <div class="space-y-2">
                       <label
                         for={`block-accept-${blk().uid}`}
-                        class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] block"
+                        class="text-xs font-medium text-fg-default block"
                       >
                         Accepted Extensions (<code class="font-mono">accept</code>)
                       </label>
@@ -863,8 +863,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 onClick={() => toggleAcceptChip(chip.exts)}
                                 class={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
                                   active()
-                                    ? "bg-[#ddf4ff] text-[#0969da] border-[#54aeff] dark:bg-[#388bfd]/20 dark:text-[#79c0ff] dark:border-[#388bfd]/50"
-                                    : "bg-[#f6f8fa] text-[#59636e] border-[#d1d9e0] dark:bg-[#161b22] dark:text-[#8b949e] dark:border-[#30363d]"
+                                    ? "bg-accent-subtle text-accent-fg border-accent-muted dark:bg-accent-default/20 dark:text-accent-fg dark:border-accent-muted/50"
+                                    : "bg-canvas-subtle text-fg-muted border-border-default dark:bg-canvas-subtle dark:text-fg-muted dark:border-border-default"
                                 }`}
                               >
                                 {chip.label} ({chip.exts.join(",")})
@@ -879,7 +879,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                   {/* Required Toggle */}
                   <Show when={blk().type !== "checkboxes"}>
                     <div class="flex items-center justify-between pt-1">
-                      <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
+                      <span class="text-xs font-medium text-fg-default">
                         Required field
                       </span>
                       <Switch
@@ -894,13 +894,13 @@ export default function InspectorRail(props: InspectorRailProps) {
                   </Show>
 
                   {/* Collapsed Advanced Drawer */}
-                  <div class="pt-2 border-t border-[#eaeef2] dark:border-[#21262d]">
+                  <div class="pt-2 border-t border-border-subtle">
                     <button
                       type="button"
                       aria-expanded={advancedOpen()}
                       aria-controls={`advanced-panel-${blk().uid}`}
                       onClick={() => setAdvancedOpen(!advancedOpen())}
-                      class="w-full flex items-center justify-between py-1 text-xs font-medium text-[#59636e] hover:text-[#1f2328] dark:text-[#9198a1] dark:hover:text-[#f0f6fc] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                      class="w-full flex items-center justify-between py-1 text-xs font-medium text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                     >
                       <span class="inline-flex items-center gap-1.5">
                         <SlidersHorizontalIcon size={12} />
@@ -920,12 +920,12 @@ export default function InspectorRail(props: InspectorRailProps) {
                       data-open={advancedOpen()}
                     >
                       <div class="gitg-collapse-inner">
-                        <div class="mt-2.5 p-3 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#eaeef2] dark:border-[#21262d] space-y-3">
+                        <div class="mt-2.5 p-3 rounded-md bg-canvas-subtle border border-border-subtle space-y-3">
                           <div class="space-y-1">
                             <div class="flex items-center justify-between">
                               <label
                                 for={`block-id-${blk().uid}`}
-                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                class="text-[11px] font-medium text-fg-muted"
                               >
                                 Field ID (<code class="font-mono">id</code> — URL prefill key)
                               </label>
@@ -940,7 +940,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                       id: slugifyId(b.label, `${b.type}-${idx + 1}`),
                                     }));
                                   }}
-                                  class="inline-flex items-center gap-1 text-[10px] text-[#0969da] dark:text-[#58a6ff] hover:underline cursor-pointer"
+                                  class="inline-flex items-center gap-1 text-[10px] text-accent-fg hover:underline cursor-pointer"
                                 >
                                   <RotateCcwIcon size={9} />
                                   Auto
@@ -963,7 +963,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div class="space-y-1">
                               <label
                                 for={`block-minlen-${blk().uid}`}
-                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                class="text-[11px] font-medium text-fg-muted"
                               >
                                 Minimum Characters (<code class="font-mono">min_length</code>)
                               </label>
@@ -991,7 +991,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div class="space-y-1">
                               <label
                                 for={`block-render-${blk().uid}`}
-                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                class="text-[11px] font-medium text-fg-muted"
                               >
                                 Code Formatting (<code class="font-mono">render</code>)
                               </label>
@@ -1017,7 +1017,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div class="space-y-1">
                               <label
                                 for={`block-defval-${blk().uid}`}
-                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                class="text-[11px] font-medium text-fg-muted"
                               >
                                 Pre-filled Starter Text (<code class="font-mono">value</code>)
                               </label>
@@ -1055,7 +1055,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                               <div class="space-y-1">
                                 <label
                                   for={`block-default-${blk().uid}`}
-                                  class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                  class="text-[11px] font-medium text-fg-muted"
                                 >
                                   Pre-selected Default Option (<code class="font-mono">default</code>)
                                 </label>
@@ -1085,7 +1085,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                               </div>
 
                               <div class="flex items-center justify-between">
-                                <span class="text-[11.5px] text-[#59636e] dark:text-[#9198a1]">
+                                <span class="text-[11.5px] text-fg-muted">
                                   Allow multiple (<code class="font-mono">multiple: true</code>)
                                 </span>
                                 <Switch
@@ -1118,7 +1118,7 @@ export default function InspectorRail(props: InspectorRailProps) {
             <Show
               when={props.file.kind !== "config"}
               fallback={
-                <div class="text-xs text-[#59636e] dark:text-[#8b949e] space-y-2">
+                <div class="text-xs text-fg-muted space-y-2">
                   <p>
                     Configure <code class="font-mono">config.yml</code> directly in the center
                     canvas, or switch to <strong>Chooser</strong> view to test the contributor
@@ -1129,16 +1129,16 @@ export default function InspectorRail(props: InspectorRailProps) {
             >
               <div class="space-y-4 animate-fade-slide">
                 {/* Format Switcher accessible at all viewport widths */}
-                <div class="flex items-center justify-between p-2 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d]">
-                  <span class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]">Format</span>
-                  <div class="inline-flex p-0.5 rounded bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]">
+                <div class="flex items-center justify-between p-2 rounded-md bg-canvas-subtle border border-border-default">
+                  <span class="text-xs font-medium text-fg-muted">Format</span>
+                  <div class="inline-flex p-0.5 rounded bg-canvas-inset border border-border-default">
                     <button
                       type="button"
                       onClick={() => props.onToggleFormat("yaml")}
                       class={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                         props.file.kind === "yaml"
-                          ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
-                          : "text-[#59636e] dark:text-[#8b949e]"
+                          ? "bg-white dark:bg-canvas-subtle text-fg-default shadow-2xs"
+                          : "text-fg-muted"
                       }`}
                     >
                       YAML Form
@@ -1148,8 +1148,8 @@ export default function InspectorRail(props: InspectorRailProps) {
                       onClick={() => props.onToggleFormat("markdown")}
                       class={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
                         props.file.kind === "markdown"
-                          ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
-                          : "text-[#59636e] dark:text-[#8b949e]"
+                          ? "bg-white dark:bg-canvas-subtle text-fg-default shadow-2xs"
+                          : "text-fg-muted"
                       }`}
                     >
                       Markdown
@@ -1162,12 +1162,12 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-1">
                     <label
                       for="field-meta-name"
-                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                      class="text-xs font-medium text-fg-default flex items-center justify-between"
                     >
                       <span>
-                        Template Name <span class="text-[#cf222e]">*</span>
+                        Template Name <span class="text-danger-fg">*</span>
                       </span>
-                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                      <span class="font-mono text-[10px] text-fg-muted">
                         name
                       </span>
                     </label>
@@ -1187,7 +1187,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       }}
                     />
                     <Show when={nameInvalid()}>
-                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                      <p class="text-[11px] text-danger-fg">
                         Must be at least 4 characters and unique in the folder.
                       </p>
                     </Show>
@@ -1196,10 +1196,10 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-1">
                     <label
                       for="field-meta-title"
-                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                      class="text-xs font-medium text-fg-default flex items-center justify-between"
                     >
                       <span>Title Prefix</span>
-                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                      <span class="font-mono text-[10px] text-fg-muted">
                         title
                       </span>
                     </label>
@@ -1225,12 +1225,12 @@ export default function InspectorRail(props: InspectorRailProps) {
                   <div class="space-y-1">
                     <label
                       for="field-meta-description"
-                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                      class="text-xs font-medium text-fg-default flex items-center justify-between"
                     >
                       <span>
-                        Chooser Description <span class="text-[#cf222e]">*</span>
+                        Chooser Description <span class="text-danger-fg">*</span>
                       </span>
-                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                      <span class="font-mono text-[10px] text-fg-muted">
                         {props.file.kind === "yaml" ? "description" : "about"}
                       </span>
                     </label>
@@ -1250,7 +1250,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       }}
                     />
                     <Show when={descInvalid()}>
-                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                      <p class="text-[11px] text-danger-fg">
                         Required: GitHub rejects templates without a description.
                       </p>
                     </Show>
@@ -1258,7 +1258,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                 </div>
 
                 {/* GitHub Triage Rows */}
-                <div class="divide-y divide-[#eaeef2] dark:divide-[#21262d] border-t border-[#eaeef2] dark:border-[#21262d]">
+                <div class="divide-y divide-border-subtle border-t border-border-subtle">
                   {/* Labels Gear Popover */}
                   <div ref={labelsBoxRef} class="py-3 space-y-2 relative">
                     <button
@@ -1270,7 +1270,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         setLabelsOpen(!labelsOpen());
                         setAssigneesOpen(false);
                       }}
-                      class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#0969da] dark:text-[#8b949e] dark:hover:text-[#58a6ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                      class="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-accent-fg dark:text-fg-muted dark:hover:text-accent-fg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                     >
                       <span>Labels</span>
                       <SettingsIcon size={13} />
@@ -1286,12 +1286,12 @@ export default function InspectorRail(props: InspectorRailProps) {
                             labelsTriggerRef?.focus();
                           }
                         }}
-                        class="animate-popover-up rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-lg p-2 space-y-2"
+                        class="animate-popover-up rounded-lg border border-border-default bg-canvas-overlay shadow-lg p-2 space-y-2"
                       >
                         <div class="relative">
                           <SearchIcon
                             size={12}
-                            class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#59636e] dark:text-[#8b949e]"
+                            class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted"
                           />
                           <Input
                             autofocus
@@ -1314,21 +1314,21 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 <button
                                   type="button"
                                   onClick={() => toggleLabel(lbl.name)}
-                                  class="w-full px-2 py-1 rounded flex items-center justify-between text-xs hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] cursor-pointer"
+                                  class="w-full px-2 py-1 rounded flex items-center justify-between text-xs hover:bg-canvas-subtle cursor-pointer"
                                 >
                                   <span class="flex items-center gap-2">
                                     <span
                                       class="h-2.5 w-2.5 rounded-full shrink-0"
                                       style={{ "background-color": lbl.color }}
                                     />
-                                    <span class="text-[#1f2328] dark:text-[#e6edf3]">
+                                    <span class="text-fg-default">
                                       {lbl.name}
                                     </span>
                                   </span>
                                   <Show when={selected()}>
                                     <CheckIcon
                                       size={12}
-                                      class="text-[#0969da] dark:text-[#58a6ff]"
+                                      class="text-accent-fg"
                                     />
                                   </Show>
                                 </button>
@@ -1336,7 +1336,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                             }}
                           </For>
                         </div>
-                        <div class="pt-1.5 border-t border-[#eaeef2] dark:border-[#21262d] flex gap-1.5">
+                        <div class="pt-1.5 border-t border-border-subtle flex gap-1.5">
                           <Input
                             aria-label="Custom label name"
                             class="h-7 text-xs"
@@ -1368,7 +1368,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                           ).length > 0
                         }
                         fallback={
-                          <span class="text-xs text-[#59636e] dark:text-[#8b949e]">None yet</span>
+                          <span class="text-xs text-fg-muted">None yet</span>
                         }
                       >
                         <For
@@ -1379,13 +1379,13 @@ export default function InspectorRail(props: InspectorRailProps) {
                           }
                         >
                           {(lbl) => (
-                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ddf4ff] text-[#0969da] border border-[#54aeff]/40 dark:bg-[#388bfd]/15 dark:text-[#79c0ff] dark:border-[#388bfd]/40">
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-accent-subtle text-accent-fg border border-accent-muted/40 dark:bg-accent-default/15 dark:text-accent-fg dark:border-accent-muted/40">
                               <span>{lbl}</span>
                               <button
                                 type="button"
                                 aria-label={`Remove label ${lbl}`}
                                 onClick={() => toggleLabel(lbl)}
-                                class="hover:opacity-75 cursor-pointer p-0.5 -mr-0.5 rounded-full"
+                                class="hover:opacity-75 cursor-pointer min-h-6 min-w-6 -my-1 -mr-1.5 inline-flex items-center justify-center rounded-full"
                               >
                                 <XIcon size={10} />
                               </button>
@@ -1394,7 +1394,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         </For>
                       </Show>
                     </div>
-                    <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                    <p class="text-[10.5px] text-fg-muted">
                       GitHub silently drops labels that don’t already exist in the repository.
                     </p>
                   </div>
@@ -1409,7 +1409,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         setAssigneesOpen(!assigneesOpen());
                         setLabelsOpen(false);
                       }}
-                      class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#0969da] dark:text-[#8b949e] dark:hover:text-[#58a6ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                      class="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-accent-fg dark:text-fg-muted dark:hover:text-accent-fg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                     >
                       <span>Assignees</span>
                       <SettingsIcon size={13} />
@@ -1436,7 +1436,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                             props.onValidationTrigger();
                           }}
                         />
-                        <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                        <p class="text-[10.5px] text-fg-muted">
                           Usernames only (GitHub ignores <code class="font-mono">@org/team</code>{" "}
                           slugs).
                         </p>
@@ -1444,7 +1444,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                     </Show>
 
                     <Show when={!assigneesOpen()}>
-                      <div class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                      <div class="text-xs text-fg-muted">
                         {(props.file.kind === "yaml"
                           ? props.file.yaml.assignees
                           : props.file.markdown.assignees
@@ -1468,7 +1468,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                         aria-expanded={triageOpen()}
                         aria-controls="triage-automation-panel"
                         onClick={() => setTriageOpen(!triageOpen())}
-                        class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                        class="w-full flex items-center justify-between text-xs font-semibold text-fg-muted hover:text-fg-default dark:text-fg-muted dark:hover:text-fg-default cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                       >
                         <span>Type & Projects</span>
                         <ChevronDownIcon
@@ -1489,11 +1489,11 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div class="flex items-center justify-between">
                               <label
                                 for="field-meta-type"
-                                class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                                class="text-xs font-medium text-fg-default"
                               >
                                 Issue Type
                               </label>
-                              <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                              <span class="font-mono text-[10px] text-fg-muted">
                                 type
                               </span>
                             </div>
@@ -1512,11 +1512,11 @@ export default function InspectorRail(props: InspectorRailProps) {
                             <div class="flex items-center justify-between">
                               <label
                                 for="field-meta-projects"
-                                class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                                class="text-xs font-medium text-fg-default"
                               >
                                 Projects
                               </label>
-                              <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                              <span class="font-mono text-[10px] text-fg-muted">
                                 OWNER/NUMBER
                               </span>
                             </div>
@@ -1528,7 +1528,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 props.onUpdateYaml((p) => ({ ...p, projects }))
                               }
                             />
-                            <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e] flex items-start gap-1 leading-snug">
+                            <p class="text-[10.5px] text-fg-muted flex items-start gap-1 leading-snug">
                               <InfoIcon size={11} class="shrink-0 mt-0.5" />
                               <span>
                                 Submitter needs write access to that project; public repos should
@@ -1550,7 +1550,7 @@ export default function InspectorRail(props: InspectorRailProps) {
             <div class="space-y-4 animate-fade-slide">
               <Show when={props.file.kind === "yaml"}>
                 <div class="space-y-2">
-                  <div class="text-[11px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     Drag or Click to Add
                   </div>
                   <div class="grid grid-cols-2 gap-1.5">
@@ -1570,14 +1570,14 @@ export default function InspectorRail(props: InspectorRailProps) {
                             props.onInsertBlock(item.type);
                           }}
                           title={`${item.name}: ${item.hint} (Click or drag onto canvas)`}
-                          class="group flex items-center gap-1.5 px-2 py-2 md:py-1.5 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] hover:bg-[#ffffff] hover:border-[#0969da] dark:bg-[#161b22] dark:hover:bg-[#21262d] dark:hover:border-[#58a6ff] text-left transition-colors cursor-grab active:cursor-grabbing touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]"
+                          class="group flex items-center gap-1.5 px-2 py-2 md:py-1.5 rounded-md border border-border-default bg-canvas-subtle hover:bg-canvas-default hover:border-accent-emphasis dark:bg-canvas-subtle dark:hover:bg-canvas-subtle dark:hover:border-accent-emphasis text-left transition-colors cursor-grab active:cursor-grabbing touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                         >
                           <BlockTypeIcon
                             type={item.type}
                             size={12}
-                            class="text-[#0969da] dark:text-[#58a6ff] shrink-0"
+                            class="text-accent-fg shrink-0"
                           />
-                          <span class="text-[11.5px] font-medium text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                          <span class="text-[11.5px] font-medium text-fg-default truncate">
                             {item.name}
                           </span>
                         </button>
@@ -1590,15 +1590,15 @@ export default function InspectorRail(props: InspectorRailProps) {
               <Show
                 when={props.file.kind === "yaml" && props.file.yaml.body.length > 0}
                 fallback={
-                  <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                  <p class="text-xs text-fg-muted">
                     {props.file.kind === "yaml"
                       ? "No fields yet. Click or drag a block above to start."
                       : "Outline is available for YAML Issue Forms."}
                   </p>
                 }
               >
-                <div class="pt-3 border-t border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
-                  <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+                <div class="pt-3 border-t border-border-subtle space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-fg-muted">
                     <span>Form Outline</span>
                     <span class="font-mono tabular-nums">{props.file.yaml.body.length}</span>
                   </div>
@@ -1610,16 +1610,16 @@ export default function InspectorRail(props: InspectorRailProps) {
                         return (
                           <>
                             <Show when={showLineBefore()}>
-                              <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
+                              <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-0.5" />
                             </Show>
                             <div
                               ref={(el) => outlineDrag.setItemRef(idx, el)}
                               class={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs transition-colors ${
                                 outlineDrag.dragFrom() === idx
-                                  ? "opacity-40 bg-[#eaeef2] dark:bg-[#21262d]"
+                                  ? "opacity-40 bg-canvas-inset"
                                   : isSelected()
-                                    ? "bg-[#ddf4ff]/70 dark:bg-[#1f6feb]/15"
-                                    : "hover:bg-[#f6f8fa] dark:hover:bg-[#161b22]"
+                                    ? "bg-accent-subtle/70"
+                                    : "hover:bg-canvas-subtle"
                               }`}
                             >
                               <button
@@ -1627,19 +1627,19 @@ export default function InspectorRail(props: InspectorRailProps) {
                                 title="Drag to reorder"
                                 aria-label={`Drag to reorder ${blk().label || blk().type}`}
                                 onPointerDown={(e) => outlineDrag.startDrag(e, idx)}
-                                class="p-1 text-[#59636e] dark:text-[#8b949e] opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                                class="min-h-6 min-w-6 inline-flex items-center justify-center rounded text-fg-muted opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
                               >
                                 <GripVerticalIcon size={12} />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => props.onJumpToField(blk().uid)}
-                                class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-[#1f2328] dark:text-[#e6edf3] cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                                class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-fg-default cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis rounded"
                               >
                                 <BlockTypeIcon
                                   type={blk().type}
                                   size={12}
-                                  class="text-[#59636e] dark:text-[#8b949e] shrink-0"
+                                  class="text-fg-muted shrink-0"
                                 />
                                 <span class="truncate flex-1">
                                   {blk().type === "markdown"
@@ -1647,7 +1647,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                                     : blk().label || `Untitled ${blk().type}`}
                                 </span>
                                 <Show when={blk().id}>
-                                  <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e] shrink-0">
+                                  <span class="font-mono text-[10px] text-fg-muted shrink-0">
                                     #{blk().id}
                                   </span>
                                 </Show>
@@ -1658,7 +1658,7 @@ export default function InspectorRail(props: InspectorRailProps) {
                       }}
                     </Index>
                     <Show when={outlineDrag.isDropIndicatorAt(props.file.yaml.body.length)}>
-                      <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
+                      <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-0.5" />
                     </Show>
                   </div>
                 </div>
@@ -1669,43 +1669,43 @@ export default function InspectorRail(props: InspectorRailProps) {
       </div>
 
       {/* ==================== PINNED BOTTOM SCHEMA VALIDATOR ==================== */}
-      <div class="border-t border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] shrink-0">
+      <div class="border-t border-border-default bg-canvas-subtle shrink-0">
         <div
           id="schema-validator-drawer"
           class="gitg-collapse"
           data-open={validatorOpen() && props.issues.length > 0}
         >
           <div class="gitg-collapse-inner">
-            <div class="max-h-48 overflow-y-auto border-b border-[#d1d9e0] dark:border-[#30363d] divide-y divide-[#eaeef2] dark:divide-[#21262d] bg-[#ffffff] dark:bg-[#0d1117]">
+            <div class="max-h-48 overflow-y-auto border-b border-border-default divide-y divide-border-subtle bg-canvas-default">
               <For each={props.issues}>
                 {(issue) => (
                   <button
                     type="button"
                     onClick={() => props.onFocusIssue(issue)}
-                    class="w-full px-3.5 py-2 flex items-start gap-2 text-left hover:bg-[#f6f8fa] dark:hover:bg-[#161b22] transition-colors cursor-pointer"
+                    class="w-full px-3.5 py-2 flex items-start gap-2 text-left hover:bg-canvas-subtle transition-colors cursor-pointer"
                   >
                     {issue.severity === "error" ? (
                       <CircleExclamationIcon
                         size={14}
-                        class="text-[#cf222e] dark:text-[#f85149] mt-0.5 shrink-0"
+                        class="text-danger-fg mt-0.5 shrink-0"
                       />
                     ) : (
                       <TriangleExclamationIcon
                         size={14}
-                        class="text-[#bf8700] dark:text-[#d29922] mt-0.5 shrink-0"
+                        class="text-attention-fg mt-0.5 shrink-0"
                       />
                     )}
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs font-medium text-[#1f2328] dark:text-[#f0f6fc]">
+                      <div class="text-xs font-medium text-fg-default">
                         {issue.message}
                       </div>
                       <Show when={issue.hint}>
-                        <div class="text-[11px] text-[#59636e] dark:text-[#8b949e]">
+                        <div class="text-[11px] text-fg-muted">
                           {issue.hint}
                         </div>
                       </Show>
                     </div>
-                    <span class="text-[11px] text-[#0969da] dark:text-[#58a6ff] shrink-0 font-medium">
+                    <span class="text-[11px] text-accent-fg shrink-0 font-medium">
                       Jump →
                     </span>
                   </button>
@@ -1722,7 +1722,7 @@ export default function InspectorRail(props: InspectorRailProps) {
           onClick={() => props.issues.length > 0 && setValidatorOpen(!validatorOpen())}
           class={`w-full px-3.5 py-2.5 md:py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
             props.issues.length > 0
-              ? "cursor-pointer hover:bg-[#eaeef2]/70 dark:hover:bg-[#21262d]/60"
+              ? "cursor-pointer hover:bg-canvas-inset/70 dark:hover:bg-canvas-subtle/60"
               : "cursor-default"
           }`}
         >
@@ -1735,27 +1735,27 @@ export default function InspectorRail(props: InspectorRailProps) {
                   fallback={
                     <TriangleExclamationIcon
                       size={14}
-                      class="text-[#bf8700] dark:text-[#d29922] shrink-0"
+                      class="text-attention-fg shrink-0"
                     />
                   }
                 >
                   <CircleExclamationIcon
                     size={14}
-                    class="text-[#cf222e] dark:text-[#f85149] shrink-0"
+                    class="text-danger-fg shrink-0"
                   />
                 </Show>
               }
             >
-              <CircleCheckIcon size={14} class="text-[#1a7f37] dark:text-[#3fb950] shrink-0" />
+              <CircleCheckIcon size={14} class="text-success-fg shrink-0" />
             </Show>
 
             <span
               class={`truncate font-medium ${
                 errorCount() > 0
-                  ? "text-[#cf222e] dark:text-[#ff7b72]"
+                  ? "text-danger-fg"
                   : warningCount() > 0
-                    ? "text-[#9a6700] dark:text-[#e3b341]"
-                    : "text-[#1a7f37] dark:text-[#3fb950]"
+                    ? "text-attention-fg"
+                    : "text-success-fg"
               }`}
             >
               <Show
@@ -1787,14 +1787,14 @@ export default function InspectorRail(props: InspectorRailProps) {
           <Show when={props.issues.length > 0}>
             <ChevronRightIcon
               size={14}
-              class={`text-[#59636e] dark:text-[#9198a1] shrink-0 transition-transform duration-150 ${
+              class={`text-fg-muted shrink-0 transition-transform duration-150 ${
                 validatorOpen() ? "rotate-90" : ""
               }`}
             />
           </Show>
         </button>
 
-        <div class="px-3.5 py-1.5 border-t border-[#eaeef2] dark:border-[#21262d] bg-[#f6f8fa]/70 dark:bg-[#010409]/70 flex items-center justify-center">
+        <div class="px-3.5 py-1.5 border-t border-border-subtle bg-canvas-subtle/70 dark:bg-canvas-inset/70 flex items-center justify-center">
           <CreatorCredit />
         </div>
       </div>

@@ -13,9 +13,9 @@ export default function Input(props: InputProps) {
     <input
       {...rest}
       class={twMerge(
-        "w-full h-8 px-2.5 text-[13px] rounded-md border bg-[#ffffff] text-[#1f2328] placeholder:text-[#59636e] border-[#d1d9e0] dark:bg-[#0d1117] dark:text-[#f0f6fc] dark:placeholder:text-[#8b949e] dark:border-[#30363d] transition-colors duration-150 focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/20 dark:focus:border-[#58a6ff] dark:focus:ring-[#58a6ff]/20",
+        "w-full h-8 px-2.5 text-[13px] rounded-md border bg-canvas-default text-fg-default placeholder:text-fg-muted border-border-default transition-colors duration-150 focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20",
         local.mono && "font-mono text-[12px]",
-        local.invalid && "border-[#cf222e] dark:border-[#f85149] focus:border-[#cf222e] focus:ring-[#cf222e]/20",
+        local.invalid && "border-danger-emphasis focus:border-danger-emphasis focus:ring-danger-emphasis/20",
         local.class
       )}
     />

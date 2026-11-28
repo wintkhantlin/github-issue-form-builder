@@ -13,12 +13,12 @@ function renderInline(text: string): string {
   // Inline code
   out = out.replace(
     /`([^`]+)`/g,
-    '<code class="font-mono text-[12px] px-1.5 py-0.5 rounded bg-[#eff1f3] dark:bg-[#21262d] text-[#1f2328] dark:text-[#e6edf3]">$1</code>'
+    '<code class="font-mono text-[12px] px-1.5 py-0.5 rounded bg-neutral-subtle text-fg-default">$1</code>'
   );
   // Links [label](https://...)
   out = out.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noreferrer" class="text-[#0969da] dark:text-[#58a6ff] hover:underline">$1</a>'
+    '<a href="$2" target="_blank" rel="noreferrer" class="text-accent-fg hover:underline">$1</a>'
   );
   // Bold & italic
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold">$1</strong>');
@@ -51,9 +51,9 @@ function markdownToSafeHtml(src: string): string {
         codeLines = [];
       } else {
         html.push(
-          `<pre class="my-2 p-3 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] font-mono text-xs overflow-x-auto text-[#1f2328] dark:text-[#e6edf3]">${
+          `<pre class="my-2 p-3 rounded-md bg-canvas-subtle border border-border-default font-mono text-xs overflow-x-auto text-fg-default">${
             codeLang
-              ? `<div class="text-[10px] text-[#59636e] dark:text-[#8b949e] mb-1">${escapeHtml(codeLang)}</div>`
+              ? `<div class="text-[10px] text-fg-muted mb-1">${escapeHtml(codeLang)}</div>`
               : ""
           }<code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
         );
@@ -73,7 +73,7 @@ function markdownToSafeHtml(src: string): string {
       const level = heading[1].length;
       const cls =
         level === 1
-          ? "text-base font-semibold mt-2 mb-1 pb-1 border-b border-[#eaeef2] dark:border-[#21262d]"
+          ? "text-base font-semibold mt-2 mb-1 pb-1 border-b border-border-subtle"
           : level === 2
             ? "text-[14.5px] font-semibold mt-2 mb-1"
             : "text-[13.5px] font-semibold mt-1.5 mb-0.5";
@@ -84,7 +84,7 @@ function markdownToSafeHtml(src: string): string {
     if (line.startsWith("> ")) {
       closeList();
       html.push(
-        `<blockquote class="border-l-[3px] border-[#d1d9e0] dark:border-[#30363d] pl-3 text-[#59636e] dark:text-[#8b949e] my-1">${renderInline(line.slice(2))}</blockquote>`
+        `<blockquote class="border-l-[3px] border-border-default pl-3 text-fg-muted my-1">${renderInline(line.slice(2))}</blockquote>`
       );
       continue;
     }
@@ -110,7 +110,7 @@ function markdownToSafeHtml(src: string): string {
   closeList();
   if (inCode) {
     html.push(
-      `<pre class="my-2 p-3 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] font-mono text-xs overflow-x-auto"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
+      `<pre class="my-2 p-3 rounded-md bg-canvas-subtle border border-border-default font-mono text-xs overflow-x-auto"><code>${escapeHtml(codeLines.join("\n"))}</code></pre>`
     );
   }
 
@@ -121,7 +121,7 @@ export default function MarkdownPreview(props: { content: string; class?: string
   const html = createMemo(() => markdownToSafeHtml(props.content));
   return (
     <div
-      class={`text-[13.5px] text-[#1f2328] dark:text-[#e6edf3] ${props.class || ""}`}
+      class={`text-[13.5px] text-fg-default ${props.class || ""}`}
       innerHTML={html()}
     />
   );

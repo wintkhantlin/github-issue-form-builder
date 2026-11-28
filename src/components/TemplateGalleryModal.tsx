@@ -164,19 +164,19 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
   const wireframeColor = (t: PresetTemplate["wireframe"][number]["type"]) => {
     switch (t) {
       case "markdown":
-        return "bg-[#eaeef2] dark:bg-[#21262d] border-[#d1d9e0] dark:border-[#30363d]";
+        return "bg-canvas-inset border-border-default";
       case "input":
-        return "bg-[#ddf4ff]/70 dark:bg-[#388bfd]/10 border-[#54aeff]/40 dark:border-[#388bfd]/30";
+        return "bg-accent-subtle/70 dark:bg-accent-default/10 border-accent-muted/40 dark:border-accent-muted/30";
       case "textarea":
-        return "bg-[#dafbe1]/60 dark:bg-[#2ea043]/10 border-[#4ac26b]/40 dark:border-[#2ea043]/30";
+        return "bg-success-subtle/60 dark:bg-success-emphasis/10 border-success-muted/40 dark:border-success-emphasis/30";
       case "dropdown":
-        return "bg-[#fff8c5]/70 dark:bg-[#d29922]/10 border-[#d4a72c]/40 dark:border-[#d29922]/30";
+        return "bg-attention-subtle/70 dark:bg-attention-default/10 border-attention-muted/40 dark:border-attention-muted/30";
       case "checkboxes":
-        return "bg-[#fbefff]/70 dark:bg-[#a371f7]/10 border-[#c297ff]/40 dark:border-[#a371f7]/30";
+        return "bg-done-subtle/70 dark:bg-done-default/10 border-done-muted/40 dark:border-done-muted/30";
       case "upload":
-        return "bg-[#ddf4ff]/50 dark:bg-[#388bfd]/10 border-[#54aeff]/40 dark:border-[#388bfd]/30";
+        return "bg-accent-subtle/50 dark:bg-accent-default/10 border-accent-muted/40 dark:border-accent-muted/30";
       default:
-        return "bg-[#f6f8fa] dark:bg-[#161b22] border-[#d1d9e0] dark:border-[#30363d]";
+        return "bg-canvas-subtle border-border-default";
     }
   };
 
@@ -185,18 +185,18 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
       ref={dialogRef}
       aria-labelledby="gallery-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-flex w-full max-w-4xl max-h-[88vh] rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
     >
       {/* Header */}
-      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             id="gallery-modal-title"
-            class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+            class="text-base font-semibold text-fg-default"
           >
             Start from a Template
           </h1>
-            <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+            <p class="text-xs text-fg-muted">
               Pick a GitHub-validated preset or import an existing{" "}
               <code class="font-mono text-[11px]">.yml</code> /{" "}
               <code class="font-mono text-[11px]">.md</code> file.
@@ -206,7 +206,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
             <div
               role="group"
               aria-label="Open destination"
-              class="inline-flex items-center p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d] text-[11px]"
+              class="inline-flex items-center p-0.5 rounded-md bg-canvas-inset border border-border-default text-[11px]"
             >
               <button
                 type="button"
@@ -214,8 +214,8 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                 onClick={() => setOpenMode("new-tab")}
                 class={`px-2 py-0.5 rounded cursor-pointer font-medium ${
                   openMode() === "new-tab"
-                    ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]"
-                    : "text-[#59636e] dark:text-[#8b949e]"
+                    ? "bg-white dark:bg-canvas-subtle text-fg-default"
+                    : "text-fg-muted"
                 }`}
               >
                 New tab
@@ -226,8 +226,8 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                 onClick={() => setOpenMode("replace-active")}
                 class={`px-2 py-0.5 rounded cursor-pointer font-medium ${
                   openMode() === "replace-active"
-                    ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]"
-                    : "text-[#59636e] dark:text-[#8b949e]"
+                    ? "bg-white dark:bg-canvas-subtle text-fg-default"
+                    : "text-fg-muted"
                 }`}
               >
                 Replace active
@@ -240,12 +240,12 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
         </div>
 
         {/* Fast Import Bar */}
-        <div class="px-5 py-3 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] space-y-2">
+        <div class="px-5 py-3 border-b border-border-default bg-canvas-default space-y-2">
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div class="relative flex-1">
               <LinkIcon
                 size={13}
-                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#59636e] dark:text-[#8b949e]"
+                class="absolute left-2.5 top-1/2 -translate-y-1/2 text-fg-muted"
               />
               <Show
                 when={importExpanded()}
@@ -277,7 +277,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                   value={importInput()}
                   placeholder="Paste raw .yml, .md frontmatter, or config.yml..."
                   onInput={(e) => setImportInput(e.currentTarget.value)}
-                  class="w-full p-2.5 pl-8 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] font-mono text-xs text-[#1f2328] dark:text-[#f0f6fc] outline-none focus:border-[#0969da]"
+                  class="w-full p-2.5 pl-8 rounded-md border border-border-default bg-canvas-default font-mono text-xs text-fg-default outline-none focus:border-accent-emphasis"
                 />
               </Show>
             </div>
@@ -300,7 +300,7 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
             </div>
           </div>
           <Show when={importError()}>
-            <p role="alert" class="text-xs text-[#cf222e] dark:text-[#ff7b72]">
+            <p role="alert" class="text-xs text-danger-fg">
               {importError()}
             </p>
           </Show>
@@ -315,10 +315,10 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                   type="button"
                   aria-pressed={category() === cat.id}
                   onClick={() => setCategory(cat.id)}
-                  class={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+                  class={`px-3 py-1 rounded-full text-xs font-medium border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                     category() === cat.id
-                      ? "bg-[#1f2328] text-white border-[#1f2328] dark:bg-[#f0f6fc] dark:text-[#0d1117] dark:border-[#f0f6fc]"
-                      : "bg-[#f6f8fa] text-[#59636e] border-[#d1d9e0] hover:text-[#1f2328] dark:bg-[#161b22] dark:text-[#8b949e] dark:border-[#30363d] dark:hover:text-[#f0f6fc]"
+                      ? "bg-fg-default text-canvas-default border-fg-default"
+                      : "bg-canvas-subtle text-fg-muted border-border-default hover:text-fg-default"
                   }`}
                 >
                   {cat.label}
@@ -333,55 +333,55 @@ function TemplateGalleryDialog(props: TemplateGalleryModalProps) {
                 <button
                   type="button"
                   onClick={() => selectPreset(preset)}
-                  class="group text-left rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] hover:border-[#0969da] dark:hover:border-[#58a6ff] transition-all p-3.5 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]"
+                  class="group text-left rounded-lg border border-border-default bg-canvas-overlay hover:border-accent-emphasis transition-all p-3.5 flex flex-col justify-between gap-3 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                 >
                   <div class="space-y-2.5 w-full">
                     <div class="flex items-center justify-between gap-2">
-                      <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-[#59636e] dark:text-[#8b949e]">
+                      <span class="inline-flex items-center gap-1.5 text-[11px] font-mono text-fg-muted">
                         {preset.kind === "config" ? (
                           <SettingsIcon size={12} />
                         ) : preset.kind === "markdown" ? (
-                          <FileTextIcon size={12} class="text-[#8250df] dark:text-[#d2a8ff]" />
+                          <FileTextIcon size={12} class="text-done-fg" />
                         ) : (
-                          <FileCodeIcon size={12} class="text-[#0969da] dark:text-[#58a6ff]" />
+                          <FileCodeIcon size={12} class="text-accent-fg" />
                         )}
                         <span>{preset.filename}</span>
                       </span>
-                      <span class="text-[11px] font-medium text-[#0969da] dark:text-[#58a6ff] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity inline-flex items-center gap-0.5">
+                      <span class="text-[11px] font-medium text-accent-fg opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity inline-flex items-center gap-0.5">
                         <PlusIcon size={11} />
                         Use
                       </span>
                     </div>
 
                     <div>
-                      <h3 class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                      <h3 class="text-sm font-semibold text-fg-default">
                         {preset.title}
                       </h3>
-                      <p class="text-xs text-[#59636e] dark:text-[#8b949e] mt-0.5 line-clamp-2">
+                      <p class="text-xs text-fg-muted mt-0.5 line-clamp-2">
                         {preset.subtitle}
                       </p>
                     </div>
 
                     {/* Structural Wireframe Preview */}
-                    <div class="p-2 rounded-md bg-[#f6f8fa] dark:bg-[#0d1117] border border-[#eaeef2] dark:border-[#21262d] space-y-1">
+                    <div class="p-2 rounded-md bg-canvas-subtle dark:bg-canvas-default border border-border-subtle space-y-1">
                       <For each={preset.wireframe.slice(0, 4)}>
                         {(wf) => (
                           <div
-                            class={`px-2 py-1 rounded border text-[10.5px] font-medium text-[#1f2328] dark:text-[#e6edf3] truncate ${wireframeColor(wf.type)}`}
+                            class={`px-2 py-1 rounded border text-[10.5px] font-medium text-fg-default truncate ${wireframeColor(wf.type)}`}
                           >
                             {wf.label}
                           </div>
                         )}
                       </For>
                       <Show when={preset.wireframe.length > 4}>
-                        <div class="text-[10px] font-mono text-[#59636e] dark:text-[#8b949e] pl-1">
+                        <div class="text-[10px] font-mono text-fg-muted pl-1">
                           +{preset.wireframe.length - 4} more block(s)
                         </div>
                       </Show>
                     </div>
                   </div>
 
-                  <div class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e] pt-1 border-t border-[#eaeef2] dark:border-[#21262d] w-full truncate">
+                  <div class="text-[11px] font-mono text-fg-muted pt-1 border-t border-border-subtle w-full truncate">
                     {preset.stats}
                   </div>
                 </button>

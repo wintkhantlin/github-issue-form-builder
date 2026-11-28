@@ -93,11 +93,11 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      class="h-full flex flex-col bg-[#ffffff] dark:bg-[#0d1117] animate-fade-slide"
+      class="h-full flex flex-col bg-canvas-default animate-fade-slide"
     >
-      <div class="px-4 py-2 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-2 shrink-0">
+      <div class="px-4 py-2 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="text-xs font-mono text-[#59636e] dark:text-[#8b949e] truncate">
+          <span class="text-xs font-mono text-fg-muted truncate">
             .github/ISSUE_TEMPLATE/{props.activeFile.filename}
           </span>
           <Show when={props.activeFile.kind === "yaml" && props.selectedBlockUid}>
@@ -105,7 +105,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
               type="button"
               onClick={() => props.onSelectBlock(null)}
               title="Clear active block highlight"
-              class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono bg-[#fff8c5] text-[#9a6700] border border-[#d4a72c]/50 dark:bg-[#d29922]/15 dark:text-[#e3b341] dark:border-[#d29922]/40 cursor-pointer"
+              class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-mono bg-attention-subtle text-attention-fg border border-attention-muted/50 dark:bg-attention-default/15 dark:text-attention-fg dark:border-attention-muted/40 cursor-pointer"
             >
               <span>
                 Lines {activeYamlRange()?.start}–{activeYamlRange()?.end}
@@ -116,7 +116,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
         </div>
 
         <div class="flex items-center gap-3">
-          <div class="flex items-center gap-1.5 text-xs text-[#59636e] dark:text-[#9198a1]">
+          <div class="flex items-center gap-1.5 text-xs text-fg-muted">
             <span>Edit YAML directly</span>
             <Switch
               checked={yamlEditEnabled()}
@@ -126,7 +126,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
           </div>
           <Button variety="secondary" size="sm" onClick={props.onCopyCode}>
             {props.copied ? (
-              <CheckIcon size={13} class="text-[#1f883d]" />
+              <CheckIcon size={13} class="text-success-fg" />
             ) : (
               <CopyIcon size={13} />
             )}
@@ -140,7 +140,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
       <Show when={yamlParseError()}>
         <div
           role="alert"
-          class="px-4 py-2 bg-[#ffebe9] dark:bg-[#490202]/70 border-b border-[#ff8182] dark:border-[#f85149]/40 text-xs text-[#cf222e] dark:text-[#ff7b72] flex flex-wrap items-center justify-between gap-2"
+          class="px-4 py-2 bg-danger-subtle border-b border-danger-muted text-xs text-danger-fg flex flex-wrap items-center justify-between gap-2"
         >
           <span class="font-mono">YAML Parse Error: {yamlParseError()}</span>
           <Show when={confirmDiscard()}>
@@ -181,11 +181,11 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
                     id={`yaml-line-${lineNum()}`}
                     class={`flex px-4 transition-colors duration-100 ${
                       isHighlighted()
-                        ? "bg-[#fff8c5]/70 dark:bg-[#d29922]/15"
-                        : "hover:bg-[#f6f8fa] dark:hover:bg-[#161b22]/60"
+                        ? "bg-attention-subtle/70 dark:bg-attention-default/15"
+                        : "hover:bg-canvas-subtle/60"
                     }`}
                   >
-                    <span class="w-9 shrink-0 select-none text-right pr-4 text-[#59636e] dark:text-[#8b949e] tabular-nums">
+                    <span class="w-9 shrink-0 select-none text-right pr-4 text-fg-muted tabular-nums">
                       {lineNum()}
                     </span>
                     <pre
@@ -214,7 +214,7 @@ export default function YamlEditorView(props: YamlEditorViewProps) {
               setConfirmDiscard(false);
             }
           }}
-          class="flex-1 w-full p-4 font-mono text-[12.5px] leading-[1.65] bg-[#ffffff] dark:bg-[#0d1117] text-[#1f2328] dark:text-[#e6edf3] outline-none resize-none"
+          class="flex-1 w-full p-4 font-mono text-[12.5px] leading-[1.65] bg-canvas-default text-fg-default outline-none resize-none"
         />
       </Show>
     </div>

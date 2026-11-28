@@ -8,7 +8,7 @@ export default function Select(props: JSX.SelectHTMLAttributes<HTMLSelectElement
     <select
       {...rest}
       class={twMerge(
-        "h-8 px-2.5 text-[13px] rounded-md border bg-[#f6f8fa] text-[#1f2328] border-[#d1d9e0] dark:bg-[#161b22] dark:text-[#f0f6fc] dark:border-[#30363d] transition-colors duration-150 focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/20 dark:focus:border-[#58a6ff] dark:focus:ring-[#58a6ff]/20 cursor-pointer",
+        "h-8 px-2.5 text-[13px] rounded-md border bg-canvas-subtle text-fg-default border-border-default transition-colors duration-150 focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20 cursor-pointer",
         local.class
       )}
     >

@@ -4,20 +4,20 @@ import { splitProps } from "solid-js";
 import { twMerge } from "tailwind-merge";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors duration-150 select-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] dark:focus-visible:ring-[#58a6ff]",
+  "inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors duration-150 select-none cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis",
   {
     variants: {
       variety: {
         primary:
-          "bg-[#1f883d] hover:bg-[#1a7f37] active:bg-[#176f2c] dark:bg-[#238636] dark:hover:bg-[#2ea043] text-white border border-[#1f232826] dark:border-[#f0f6fc1a] shadow-xs",
+          "bg-success-emphasis hover:opacity-90 active:opacity-80 text-fg-on-emphasis border border-border-default/20 shadow-xs",
         secondary:
-          "bg-[#f6f8fa] hover:bg-[#f3f4f6] active:bg-[#ebecf0] text-[#24292f] border border-[#d1d9e0] dark:bg-[#21262d] dark:hover:bg-[#30363d] dark:text-[#f0f6fc] dark:border-[#3d444d]",
+          "bg-canvas-subtle hover:bg-canvas-inset active:bg-canvas-inset text-fg-default border border-border-default hover:border-border-muted",
         ghost:
-          "bg-transparent hover:bg-[#eaeef2] active:bg-[#dfe4ea] text-[#59636e] hover:text-[#1f2328] dark:hover:bg-[#21262d] dark:text-[#9198a1] dark:hover:text-[#f0f6fc]",
+          "bg-transparent hover:bg-canvas-inset text-fg-muted hover:text-fg-default",
         danger:
-          "bg-transparent hover:bg-[#ffebe9] text-[#cf222e] dark:hover:bg-[#490202]/60 dark:text-[#f85149]",
+          "bg-transparent hover:bg-danger-subtle text-danger-fg active:opacity-80",
         icon:
-          "p-1.5 bg-transparent hover:bg-[#eaeef2] text-[#59636e] hover:text-[#1f2328] dark:hover:bg-[#21262d] dark:text-[#9198a1] dark:hover:text-[#f0f6fc]",
+          "p-1.5 bg-transparent hover:bg-canvas-inset text-fg-muted hover:text-fg-default",
       },
       size: {
         sm: "h-7 px-2.5 text-xs",

@@ -290,11 +290,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
   const ActionMenuPopover = (menuProps: { slot: number; align?: "center" | "top" }) => (
     <div
       onClick={(e) => e.stopPropagation()}
-      class={`animate-popover-up absolute left-1/2 -translate-x-1/2 z-30 w-72 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-xl p-1.5 ${
+      class={`animate-popover-up absolute left-1/2 -translate-x-1/2 z-30 w-72 rounded-lg border border-border-default bg-canvas-overlay shadow-xl p-1.5 ${
         menuProps.align === "top" ? "bottom-full mb-2" : "top-full mt-1.5"
       }`}
     >
-      <div class="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+      <div class="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
         Insert Block
       </div>
       <div class="grid grid-cols-2 gap-0.5">
@@ -306,20 +306,20 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 props.onInsertBlock(item.type, menuProps.slot);
                 setInsertMenuSlot(null);
               }}
-              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition-colors cursor-pointer"
+              class="flex items-center gap-2 px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer"
             >
-              <span class="text-[#0969da] dark:text-[#58a6ff] shrink-0">
+              <span class="text-accent-fg shrink-0">
                 <BlockTypeIcon type={item.type} size={13} />
               </span>
-              <span class="text-xs font-medium text-[#1f2328] dark:text-[#f0f6fc] truncate">
+              <span class="text-xs font-medium text-fg-default truncate">
                 {item.name}
               </span>
             </button>
           )}
         </For>
       </div>
-      <div class="my-1 border-t border-[#eaeef2] dark:border-[#21262d]" />
-      <div class="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+      <div class="my-1 border-t border-border-subtle" />
+      <div class="px-2 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-fg-muted">
         Quick Snippets
       </div>
       <div class="space-y-0.5">
@@ -331,10 +331,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 props.onInsertCustomBlock(snip.block(), menuProps.slot);
                 setInsertMenuSlot(null);
               }}
-              class="w-full px-2 py-1.5 rounded-md text-left hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] transition-colors cursor-pointer"
+              class="w-full px-2 py-1.5 rounded-md text-left hover:bg-canvas-subtle transition-colors cursor-pointer"
             >
-              <div class="text-xs font-medium text-[#1f2328] dark:text-[#f0f6fc]">{snip.label}</div>
-              <div class="text-[10.5px] text-[#59636e] dark:text-[#8b949e] truncate">
+              <div class="text-xs font-medium text-fg-default">{snip.label}</div>
+              <div class="text-[10.5px] text-fg-muted truncate">
                 {snip.description}
               </div>
             </button>
@@ -351,8 +351,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
         <div
           class={`w-full h-px transition-opacity duration-150 ${
             insertMenuSlot() === divProps.slot
-              ? "bg-[#0969da] opacity-100"
-              : "bg-[#d1d9e0] dark:bg-[#30363d] opacity-0 group-hover/ins:opacity-100"
+              ? "bg-accent-emphasis opacity-100"
+              : "bg-border-default opacity-0 group-hover/ins:opacity-100"
           }`}
         />
         <button
@@ -364,10 +364,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
             e.stopPropagation();
             setInsertMenuSlot((cur) => (cur === divProps.slot ? null : divProps.slot));
           }}
-          class={`absolute inline-flex items-center gap-1 h-6 md:h-5 px-2.5 md:px-2 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+          class={`absolute inline-flex items-center gap-1 min-h-6 px-2.5 rounded-full text-[11px] font-medium border transition-all duration-150 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
             insertMenuSlot() === divProps.slot
-              ? "opacity-100 bg-[#0969da] text-white border-[#0969da] dark:bg-[#1f6feb] dark:border-[#1f6feb]"
-              : "opacity-0 group-hover/ins:opacity-100 focus:opacity-100 bg-[#ffffff] dark:bg-[#161b22] text-[#59636e] dark:text-[#e6edf3] border-[#d1d9e0] dark:border-[#30363d] hover:border-[#0969da] hover:text-[#0969da] shadow-2xs"
+              ? "opacity-100 bg-accent-emphasis text-fg-on-emphasis border-accent-emphasis"
+              : "opacity-0 group-hover/ins:opacity-100 focus:opacity-100 bg-canvas-overlay text-fg-muted border-border-default hover:border-accent-emphasis hover:text-accent-fg shadow-2xs"
           }`}
         >
           <PlusIcon size={11} />
@@ -386,13 +386,13 @@ export default function CanvasPane(props: CanvasPaneProps) {
       onClick={() => {
         if (props.mode === "edit") props.onSelectBlock(null);
       }}
-      class="flex-1 min-w-0 h-full overflow-y-auto bg-[#f6f8fa] dark:bg-[#010409]"
+      class="flex-1 min-w-0 h-full overflow-y-auto bg-canvas-subtle"
     >
       {/* ==================== YAML MODE (lazy-loaded Prism chunk) ==================== */}
       <Show when={props.mode === "yaml"}>
         <Suspense
           fallback={
-            <div class="p-6 font-mono text-xs text-[#59636e] dark:text-[#8b949e]">
+            <div class="p-6 font-mono text-xs text-fg-muted">
               Loading YAML highlighter...
             </div>
           }
@@ -415,10 +415,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
           onClick={(e) => e.stopPropagation()}
           class="p-6 max-w-2xl mx-auto space-y-4 animate-fade-slide"
         >
-          <div class="flex items-center justify-between text-xs text-[#59636e] dark:text-[#8b949e]">
+          <div class="flex items-center justify-between text-xs text-fg-muted">
             <span>
               GitHub{" "}
-              <code class="font-mono bg-[#eaeef2] dark:bg-[#21262d] px-1.5 py-0.5 rounded">
+              <code class="font-mono bg-canvas-inset px-1.5 py-0.5 rounded">
                 /issues/new/choose
               </code>{" "}
               preview
@@ -430,14 +430,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
                   props.onSelectFile(configFile()!.id);
                   props.onModeChange("edit");
                 }}
-                class="text-[#0969da] dark:text-[#58a6ff] hover:underline cursor-pointer"
+                class="text-accent-fg hover:underline cursor-pointer"
               >
                 Edit config.yml
               </button>
             </Show>
           </div>
 
-          <div class="rounded-lg border border-[#d1d9e0] dark:border-[#30363d] divide-y divide-[#d1d9e0] dark:divide-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] overflow-hidden">
+          <div class="rounded-lg border border-border-default divide-y divide-border-default bg-canvas-default overflow-hidden">
             <For each={templateFiles()}>
               {(file) => {
                 const title = () =>
@@ -450,15 +450,15 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     : file.markdown.about || "Missing about description";
 
                 return (
-                  <div class="p-4 flex items-center justify-between gap-4 hover:bg-[#f6f8fa]/70 dark:hover:bg-[#161b22]/50 transition-colors">
+                  <div class="p-4 flex items-center justify-between gap-4 hover:bg-canvas-subtle/70 dark:hover:bg-canvas-subtle/50 transition-colors">
                     <div class="min-w-0">
                       <div class="flex items-center gap-2">
-                        <span class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                        <span class="text-sm font-semibold text-fg-default">
                           {title()}
                         </span>
-                        <span class="text-[10.5px] font-mono text-[#59636e] dark:text-[#8b949e]">{file.filename}</span>
+                        <span class="text-[10.5px] font-mono text-fg-muted">{file.filename}</span>
                       </div>
-                      <p class="text-xs text-[#59636e] dark:text-[#8b949e] mt-0.5">{desc()}</p>
+                      <p class="text-xs text-fg-muted mt-0.5">{desc()}</p>
                     </div>
                     <Button
                       variety="primary"
@@ -479,12 +479,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
             <Show when={configFile()}>
               <For each={configFile()!.config.contact_links}>
                 {(link) => (
-                  <div class="p-4 flex items-center justify-between gap-4 bg-[#f6f8fa]/40 dark:bg-[#161b22]/30">
+                  <div class="p-4 flex items-center justify-between gap-4 bg-canvas-subtle/40 dark:bg-canvas-subtle/30">
                     <div class="min-w-0">
-                      <div class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                      <div class="text-sm font-semibold text-fg-default">
                         {link.name || "Untitled Contact Link"}
                       </div>
-                      <p class="text-xs text-[#59636e] dark:text-[#8b949e] mt-0.5">
+                      <p class="text-xs text-fg-muted mt-0.5">
                         {link.about || "No description"}
                       </p>
                     </div>
@@ -492,7 +492,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       href={link.url || "#"}
                       target="_blank"
                       rel="noreferrer"
-                      class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] hover:bg-[#eaeef2] dark:bg-[#21262d] dark:hover:bg-[#30363d] text-[#1f2328] dark:text-[#f0f6fc] shrink-0"
+                      class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium border border-border-default bg-canvas-subtle hover:bg-canvas-inset dark:hover:bg-border-default text-fg-default shrink-0"
                     >
                       <span>Open</span>
                       <ExternalLinkIcon size={11} />
@@ -504,7 +504,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
           </div>
 
           <Show when={configFile()?.config.blank_issues_enabled ?? true}>
-            <div class="text-center text-xs text-[#59636e] dark:text-[#8b949e]">
+            <div class="text-center text-xs text-fg-muted">
               Blank issues enabled — GitHub also shows an “Open a blank issue” link here.
             </div>
           </Show>
@@ -522,14 +522,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
           <Show when={props.activeFile.kind === "config"}>
             <div
               onClick={(e) => e.stopPropagation()}
-              class="space-y-4 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] p-5"
+              class="space-y-4 rounded-lg border border-border-default bg-canvas-default p-5"
             >
-              <div class="flex items-start justify-between gap-4 pb-4 border-b border-[#eaeef2] dark:border-[#21262d]">
+              <div class="flex items-start justify-between gap-4 pb-4 border-b border-border-subtle">
                 <div>
-                  <h2 class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                  <h2 class="text-sm font-semibold text-fg-default">
                     Blank Issues Routing (`blank_issues_enabled`)
                   </h2>
-                  <p class="text-xs text-[#59636e] dark:text-[#8b949e] mt-0.5">
+                  <p class="text-xs text-fg-muted mt-0.5">
                     When disabled, contributors must choose a template or contact link.
                   </p>
                 </div>
@@ -544,7 +544,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
               </div>
 
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#9198a1]">
+                <span class="text-xs font-semibold uppercase tracking-wider text-fg-muted">
                   Contact Links ({props.activeFile.config.contact_links.length})
                 </span>
                 <Button
@@ -574,10 +574,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 {(link, idx) => (
                   <div
                     id={`contact-card-${link().id}`}
-                    class="rounded-md border border-[#d1d9e0] dark:border-[#30363d] p-3.5 space-y-2.5 bg-[#f6f8fa]/40 dark:bg-[#161b22]/40"
+                    class="rounded-md border border-border-default p-3.5 space-y-2.5 bg-canvas-subtle/40 dark:bg-canvas-subtle/40"
                   >
                     <div class="flex items-center justify-between">
-                      <span class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]">
+                      <span class="text-xs font-medium text-fg-muted">
                         Link #{idx + 1}
                       </span>
                       <Button
@@ -599,9 +599,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       <div class="space-y-1">
                         <label
                           for={`contact-name-${link().id}`}
-                          class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                          class="text-xs font-medium text-fg-default"
                         >
-                          Name <span class="text-[#cf222e]">*</span>
+                          Name <span class="text-danger-fg">*</span>
                         </label>
                         <Input
                           id={`contact-name-${link().id}`}
@@ -623,9 +623,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       <div class="space-y-1">
                         <label
                           for={`contact-url-${link().id}`}
-                          class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                          class="text-xs font-medium text-fg-default"
                         >
-                          Target URL <span class="text-[#cf222e]">*</span>
+                          Target URL <span class="text-danger-fg">*</span>
                         </label>
                         <Input
                           id={`contact-url-${link().id}`}
@@ -649,9 +649,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     <div class="space-y-1">
                       <label
                         for={`contact-about-${link().id}`}
-                        class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                        class="text-xs font-medium text-fg-default"
                       >
-                        About <span class="text-[#cf222e]">*</span>
+                        About <span class="text-danger-fg">*</span>
                       </label>
                       <Input
                         id={`contact-about-${link().id}`}
@@ -680,25 +680,25 @@ export default function CanvasPane(props: CanvasPaneProps) {
           <Show when={props.activeFile.kind === "markdown"}>
             <div
               onClick={(e) => e.stopPropagation()}
-              class="rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] overflow-hidden"
+              class="rounded-lg border border-border-default bg-canvas-default overflow-hidden"
             >
-              <div class="px-4 py-3 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center justify-between">
+              <div class="px-4 py-3 bg-canvas-subtle border-b border-border-default flex items-center justify-between">
                 <div>
-                  <div class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e]">
+                  <div class="text-[11px] font-mono text-fg-muted">
                     .github/ISSUE_TEMPLATE/{props.activeFile.filename}
                   </div>
-                  <h2 class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                  <h2 class="text-sm font-semibold text-fg-default">
                     {props.activeFile.markdown.name || "Untitled Markdown Template"}
                   </h2>
                 </div>
-                <div class="inline-flex p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d] text-xs">
+                <div class="inline-flex p-0.5 rounded-md bg-canvas-inset border border-border-default text-xs">
                   <button
                     type="button"
                     onClick={() => setMdTab("write")}
                     class={`px-2.5 py-0.5 rounded cursor-pointer ${
                       mdTab() === "write" && props.mode === "edit"
-                        ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                        : "text-[#59636e] dark:text-[#9198a1]"
+                        ? "bg-white dark:bg-canvas-subtle font-medium text-fg-default"
+                        : "text-fg-muted"
                     }`}
                   >
                     Write
@@ -708,8 +708,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     onClick={() => setMdTab("preview")}
                     class={`px-2.5 py-0.5 rounded cursor-pointer ${
                       mdTab() === "preview" || props.mode === "test"
-                        ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                        : "text-[#59636e] dark:text-[#9198a1]"
+                        ? "bg-white dark:bg-canvas-subtle font-medium text-fg-default"
+                        : "text-fg-muted"
                     }`}
                   >
                     Preview
@@ -720,7 +720,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 <div class="space-y-1.5">
                   <label
                     for="md-title-input"
-                    class="text-[13px] font-semibold text-[#1f2328] dark:text-[#f0f6fc] block"
+                    class="text-[13px] font-semibold text-fg-default block"
                   >
                     Title
                   </label>
@@ -737,7 +737,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 <Show
                   when={mdTab() === "write" && props.mode === "edit"}
                   fallback={
-                    <div class="p-3.5 rounded-md border border-[#d1d9e0] dark:border-[#30363d] min-h-[240px]">
+                    <div class="p-3.5 rounded-md border border-border-default min-h-[240px]">
                       <MarkdownPreview content={props.activeFile.markdown.body} />
                     </div>
                   }
@@ -762,10 +762,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
             <form
               data-canvas-dropzone="true"
               onSubmit={handleTestSubmit}
-              class={`rounded-lg border bg-[#ffffff] dark:bg-[#0d1117] shadow-xs transition-colors ${
+              class={`rounded-lg border bg-canvas-default shadow-xs transition-colors ${
                 props.isPaletteDragging && props.paletteDropSlot !== null
-                  ? "border-[#0969da] dark:border-[#58a6ff]"
-                  : "border-[#d1d9e0] dark:border-[#30363d]"
+                  ? "border-accent-emphasis"
+                  : "border-border-default"
               }`}
             >
               {/* GitHub Issue Form Header */}
@@ -774,18 +774,18 @@ export default function CanvasPane(props: CanvasPaneProps) {
                   e.stopPropagation();
                   if (props.mode === "edit") props.onSelectBlock(null);
                 }}
-                class="px-5 py-3.5 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d1d9e0] dark:border-[#30363d] rounded-t-lg flex items-center justify-between gap-3 cursor-pointer"
+                class="px-5 py-3.5 bg-canvas-subtle border-b border-border-default rounded-t-lg flex items-center justify-between gap-3 cursor-pointer"
               >
                 <div class="min-w-0">
-                  <div class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e] truncate">
+                  <div class="text-[11px] font-mono text-fg-muted truncate">
                     .github/ISSUE_TEMPLATE/{props.activeFile.filename}
                   </div>
-                  <h2 class="text-[15px] font-semibold text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                  <h2 class="text-[15px] font-semibold text-fg-default truncate">
                     {props.activeFile.yaml.name || "Untitled Template"}
                   </h2>
                 </div>
                 <Show when={props.mode === "edit"}>
-                  <span class="hidden sm:inline text-[11px] text-[#59636e] dark:text-[#8b949e] shrink-0">
+                  <span class="hidden sm:inline text-[11px] text-fg-muted shrink-0">
                     Click to inspect · Double-click text to edit
                   </span>
                 </Show>
@@ -802,9 +802,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
                 >
                   <label
                     for="yaml-test-title-input"
-                    class="text-[13.5px] font-semibold text-[#1f2328] dark:text-[#f0f6fc] block"
+                    class="text-[13.5px] font-semibold text-fg-default block"
                   >
-                    Add a title <span class="text-[#cf222e] dark:text-[#f85149]">*</span>
+                    Add a title <span class="text-danger-fg">*</span>
                   </label>
                   <input
                     id="yaml-test-title-input"
@@ -820,14 +820,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     onInput={(e) => {
                       if (props.mode === "test") setTestTitle(e.currentTarget.value);
                     }}
-                    class={`w-full h-8 px-3 text-[14px] rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#0d1117] text-[#1f2328] dark:text-[#f0f6fc] ${
+                    class={`w-full h-8 px-3 text-[14px] rounded-md border border-border-default bg-canvas-subtle dark:bg-canvas-default text-fg-default ${
                       props.mode === "edit"
                         ? "cursor-pointer focus:outline-none"
-                        : "focus:bg-[#ffffff] dark:focus:bg-[#0d1117] focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/20"
+                        : "focus:bg-canvas-default dark:focus:bg-canvas-default focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20"
                     }`}
                   />
                   <Show when={props.mode === "test" && testErrors()["__title"]}>
-                    <p class="text-xs text-[#cf222e] dark:text-[#ff7b72] flex items-center gap-1">
+                    <p class="text-xs text-danger-fg flex items-center gap-1">
                       <CircleExclamationIcon size={12} />
                       <span>{testErrors()["__title"]}</span>
                     </p>
@@ -840,11 +840,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
                     onClick={(e) => e.stopPropagation()}
                     class={`rounded-lg border border-dashed p-8 text-center space-y-3 transition-colors ${
                       props.isPaletteDragging && props.paletteDropSlot === 0
-                        ? "border-[#0969da] bg-[#ddf4ff]/30 dark:border-[#58a6ff] dark:bg-[#1f6feb]/10"
-                        : "border-[#afb8c1] dark:border-[#3d444d]"
+                        ? "border-accent-emphasis bg-accent-subtle/30"
+                        : "border-neutral-muted dark:border-border-default"
                     }`}
                   >
-                    <p class="text-sm font-medium text-[#1f2328] dark:text-[#f0f6fc]">
+                    <p class="text-sm font-medium text-fg-default">
                       No fields in this template yet
                     </p>
                     <div class="flex flex-wrap justify-center gap-1.5">
@@ -900,15 +900,15 @@ export default function CanvasPane(props: CanvasPaneProps) {
 
                           {/* Single 2px Blue Insertion Bar during pointer drag */}
                           <Show when={showDropBefore()}>
-                            <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-1" />
+                            <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-1" />
                           </Show>
 
                           <div
                             ref={(el) => reorder.setItemRef(index, el)}
                             id={`block-card-${block().uid}`}
                             data-block-index={index}
-                            role={isEdit() ? "button" : undefined}
-                            aria-selected={isEdit() ? isSelected() : undefined}
+                            role={isEdit() ? "group" : undefined}
+                            aria-current={isEdit() && isSelected() ? "true" : undefined}
                             aria-label={
                               isEdit()
                                 ? `${block().type} field: ${block().label || "Untitled"}`
@@ -923,12 +923,11 @@ export default function CanvasPane(props: CanvasPaneProps) {
                             onMouseLeave={() => isEdit() && props.onHoverBlock(null)}
                             onKeyDown={(e) => {
                               if (!isEdit()) return;
-                              if (
-                                e.target === e.currentTarget &&
-                                (e.key === "Enter" || e.key === " ")
-                              ) {
+                              if (e.target === e.currentTarget && e.key === "Enter") {
                                 e.preventDefault();
                                 props.onSelectBlock(block().uid);
+                              } else if (e.target === e.currentTarget && e.key === " ") {
+                                e.preventDefault();
                               } else if (e.altKey && e.key === "ArrowUp") {
                                 e.preventDefault();
                                 if (index > 0) props.onMoveBlock(index, index - 1);
@@ -947,13 +946,19 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 }
                               }
                             }}
+                            onKeyUp={(e) => {
+                              if (!isEdit()) return;
+                              if (e.target === e.currentTarget && e.key === " ") {
+                                props.onSelectBlock(block().uid);
+                              }
+                            }}
                             class={`animate-card-in group relative rounded-lg p-3 -mx-3 transition-all duration-150 outline-none ${
                               isPulsing() ? "animate-focus-pulse " : ""
                             }${isDragging() ? "opacity-45 scale-[0.99] " : ""}${
                               isSelected()
-                                ? "ring-2 ring-[#0969da] dark:ring-[#58a6ff] bg-[#ddf4ff]/20 dark:bg-[#1f6feb]/5"
+                                ? "ring-2 ring-accent-emphasis bg-accent-subtle/20"
                                 : isEdit()
-                                  ? "hover:ring-1 hover:ring-[#d1d9e0] dark:hover:ring-[#30363d] cursor-pointer"
+                                  ? "hover:ring-1 hover:ring-border-default dark:hover:ring-border-default cursor-pointer"
                                   : ""
                             }`}
                           >
@@ -961,7 +966,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                             <Show when={isEdit()}>
                               <div
                                 onClick={(e) => e.stopPropagation()}
-                                class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-0.5 px-1 py-0.5 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-sm transition-opacity duration-150 ${
+                                class={`absolute -top-3.5 md:-top-3 right-2 z-20 flex items-center gap-1 px-1 py-0.5 rounded-md border border-border-default bg-canvas-overlay shadow-sm transition-opacity duration-150 ${
                                   isSelected()
                                     ? "opacity-100"
                                     : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
@@ -972,7 +977,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Drag to reorder"
                                   aria-label="Drag to reorder"
                                   onPointerDown={(e) => reorder.startDrag(e, index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#59636e] hover:text-[#1f2328] hover:bg-[#f6f8fa] dark:text-[#9198a1] dark:hover:text-[#f0f6fc] dark:hover:bg-[#21262d] cursor-grab active:cursor-grabbing touch-none"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:text-fg-default dark:hover:bg-canvas-subtle cursor-grab active:cursor-grabbing touch-none"
                                 >
                                   <GripVerticalIcon size={13} />
                                 </button>
@@ -982,7 +987,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Move up (Alt+Up)"
                                   aria-label="Move up"
                                   onClick={() => props.onMoveBlock(index, index - 1)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#59636e] hover:text-[#1f2328] hover:bg-[#f6f8fa] disabled:opacity-30 dark:text-[#9198a1] dark:hover:bg-[#21262d] cursor-pointer"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
                                 >
                                   <ArrowUpIcon size={12} />
                                 </button>
@@ -992,7 +997,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Move down (Alt+Down)"
                                   aria-label="Move down"
                                   onClick={() => props.onMoveBlock(index, index + 1)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#59636e] hover:text-[#1f2328] hover:bg-[#f6f8fa] disabled:opacity-30 dark:text-[#9198a1] dark:hover:bg-[#21262d] cursor-pointer"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle disabled:opacity-30 dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
                                 >
                                   <ArrowDownIcon size={12} />
                                 </button>
@@ -1001,7 +1006,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Duplicate (Cmd+D)"
                                   aria-label="Duplicate block"
                                   onClick={() => props.onDuplicateBlock(index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#59636e] hover:text-[#1f2328] hover:bg-[#f6f8fa] dark:text-[#9198a1] dark:hover:bg-[#21262d] cursor-pointer"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-fg-muted hover:text-fg-default hover:bg-canvas-subtle dark:text-fg-muted dark:hover:bg-canvas-subtle cursor-pointer"
                                 >
                                   <CopyPlusIcon size={12} />
                                 </button>
@@ -1010,7 +1015,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                   title="Delete field"
                                   aria-label="Delete field"
                                   onClick={() => props.onDeleteBlock(index)}
-                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-[#cf222e] hover:bg-[#ffebe9] dark:text-[#f85149] dark:hover:bg-[#490202]/60 cursor-pointer"
+                                  class="h-8 w-8 md:h-6 md:w-6 inline-flex items-center justify-center rounded text-danger-fg hover:bg-danger-subtle cursor-pointer"
                                 >
                                   <TrashIcon size={12} />
                                 </button>
@@ -1022,7 +1027,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                               <Show
                                 when={block().value.trim()}
                                 fallback={
-                                  <p class="text-xs italic text-[#59636e] dark:text-[#8b949e]">
+                                  <p class="text-xs italic text-fg-muted">
                                     Empty markdown notice — edit content in the right inspector
                                   </p>
                                 }
@@ -1049,17 +1054,17 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                         });
                                       }}
                                       title={isEdit() ? "Double-click to rename inline" : undefined}
-                                      class="text-[13.5px] font-semibold text-[#1f2328] dark:text-[#f0f6fc] flex items-center gap-1"
+                                      class="text-[13.5px] font-semibold text-fg-default flex items-center gap-1"
                                     >
                                       <span>{block().label || `Untitled ${block().type}`}</span>
                                       <Show when={block().required && block().type !== "checkboxes"}>
-                                        <span class="text-[#cf222e] dark:text-[#f85149]">*</span>
+                                        <span class="text-danger-fg">*</span>
                                       </Show>
                                     </div>
                                   }
                                 >
                                   {renderInlineEditInput(
-                                    "w-full text-[13.5px] font-semibold bg-transparent border-b border-[#0969da] text-[#1f2328] dark:text-[#f0f6fc] outline-none pb-0.5"
+                                    "w-full text-[13.5px] font-semibold bg-transparent border-b border-accent-emphasis text-fg-default outline-none pb-0.5"
                                   )}
                                 </Show>
 
@@ -1083,8 +1088,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                         }
                                         class={`text-[12px] ${
                                           block().description
-                                            ? "text-[#59636e] dark:text-[#8b949e]"
-                                            : "text-[#59636e] dark:text-[#8b949e] italic"
+                                            ? "text-fg-muted"
+                                            : "text-fg-muted italic"
                                         }`}
                                       >
                                         {block().description || "Double-click to add description..."}
@@ -1092,7 +1097,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     }
                                   >
                                     {renderInlineEditInput(
-                                      "w-full text-[12px] bg-transparent border-b border-[#0969da] text-[#59636e] dark:text-[#8b949e] outline-none pb-0.5"
+                                      "w-full text-[12px] bg-transparent border-b border-accent-emphasis text-fg-muted outline-none pb-0.5"
                                     )}
                                   </Show>
                                 </Show>
@@ -1112,14 +1117,14 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                       const uid = block().uid;
                                       setTestValues((p) => ({ ...p, [uid]: v }));
                                     }}
-                                    class={`w-full h-8 px-2.5 text-[13px] rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] text-[#1f2328] dark:text-[#f0f6fc] ${
+                                    class={`w-full h-8 px-2.5 text-[13px] rounded-md border border-border-default bg-canvas-default text-fg-default ${
                                       isEdit()
                                         ? "pointer-events-none"
-                                        : "focus:outline-none focus:border-[#0969da] focus:ring-2 focus:ring-[#0969da]/20"
+                                        : "focus:outline-none focus:border-accent-emphasis focus:ring-2 focus:ring-accent-emphasis/20"
                                     }`}
                                   />
                                   <Show when={block().minLength && block().minLength! > 0}>
-                                    <div class="text-[11px] text-[#59636e] dark:text-[#8b949e]">
+                                    <div class="text-[11px] text-fg-muted">
                                       Minimum {block().minLength} characters
                                     </div>
                                   </Show>
@@ -1127,9 +1132,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
 
                                 {/* TEXTAREA CONTROL (mirrors GitHub `render` disabling toolbar & footer) */}
                                 <Show when={block().type === "textarea"}>
-                                  <div class="rounded-md border border-[#d1d9e0] dark:border-[#30363d] overflow-hidden bg-[#ffffff] dark:bg-[#0d1117]">
+                                  <div class="rounded-md border border-border-default overflow-hidden bg-canvas-default">
                                     <Show when={!block().render}>
-                                      <div class="px-2 pt-1.5 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center justify-between">
+                                      <div class="px-2 pt-1.5 bg-canvas-subtle border-b border-border-default flex items-center justify-between">
                                         <div class="flex items-center gap-1">
                                           <button
                                             type="button"
@@ -1141,13 +1146,13 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                             }}
                                             class={`relative px-2.5 py-1 text-xs rounded-t-md ${
                                               !textareaPreview()
-                                                ? "bg-[#ffffff] dark:bg-[#0d1117] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                                                : "text-[#59636e] dark:text-[#9198a1]"
+                                                ? "bg-canvas-default font-medium text-fg-default"
+                                                : "text-fg-muted"
                                             }`}
                                           >
                                             Write
                                             <Show when={!textareaPreview()}>
-                                              <span class="absolute inset-x-0 bottom-0 h-0.5 bg-[#fd8c73]" />
+                                              <span class="absolute inset-x-0 bottom-0 h-0.5 bg-danger-muted" />
                                             </Show>
                                           </button>
                                           <button
@@ -1160,25 +1165,25 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                             }}
                                             class={`relative px-2.5 py-1 text-xs rounded-t-md ${
                                               textareaPreview()
-                                                ? "bg-[#ffffff] dark:bg-[#0d1117] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
-                                                : "text-[#59636e] dark:text-[#9198a1]"
+                                                ? "bg-canvas-default font-medium text-fg-default"
+                                                : "text-fg-muted"
                                             }`}
                                           >
                                             Preview
                                             <Show when={textareaPreview()}>
-                                              <span class="absolute inset-x-0 bottom-0 h-0.5 bg-[#fd8c73]" />
+                                              <span class="absolute inset-x-0 bottom-0 h-0.5 bg-danger-muted" />
                                             </Show>
                                           </button>
                                         </div>
-                                        <span class="text-[10.5px] text-[#59636e] dark:text-[#8b949e] pr-1">
+                                        <span class="text-[10.5px] text-fg-muted pr-1">
                                           Markdown supported
                                         </span>
                                       </div>
                                     </Show>
 
                                     <Show when={Boolean(block().render)}>
-                                      <div class="px-2.5 py-1 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center justify-between text-[11px]">
-                                        <span class="font-mono text-[#59636e] dark:text-[#8b949e]">
+                                      <div class="px-2.5 py-1 bg-canvas-subtle border-b border-border-default flex items-center justify-between text-[11px]">
+                                        <span class="font-mono text-fg-muted">
                                           render: {block().render}
                                         </span>
                                         <button
@@ -1192,7 +1197,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                               [uid]: textareaPreview() ? "write" : "preview",
                                             }));
                                           }}
-                                          class="text-[#0969da] dark:text-[#58a6ff] hover:underline disabled:opacity-50 cursor-pointer"
+                                          class="text-accent-fg hover:underline disabled:opacity-50 cursor-pointer"
                                         >
                                           {textareaPreview() ? "Edit raw" : "Preview fenced block"}
                                         </button>
@@ -1215,7 +1220,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                             const uid = block().uid;
                                             setTestValues((p) => ({ ...p, [uid]: v }));
                                           }}
-                                          class={`w-full px-2.5 py-2 text-[13px] bg-transparent text-[#1f2328] dark:text-[#f0f6fc] focus:outline-none ${
+                                          class={`w-full px-2.5 py-2 text-[13px] bg-transparent text-fg-default focus:outline-none ${
                                             isEdit() ? "pointer-events-none " : ""
                                           }${block().render ? "font-mono text-xs" : ""}`}
                                         />
@@ -1226,8 +1231,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                           when={block().render}
                                           fallback={<MarkdownPreview content={testTextVal()} />}
                                         >
-                                          <pre class="p-2.5 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] font-mono text-xs overflow-x-auto">
-                                            <div class="text-[10px] text-[#59636e] mb-1">
+                                          <pre class="p-2.5 rounded-md bg-canvas-subtle border border-border-default font-mono text-xs overflow-x-auto">
+                                            <div class="text-[10px] text-fg-muted mb-1">
                                               ```{block().render}
                                             </div>
                                             <code>{testTextVal() || "(empty)"}</code>
@@ -1237,7 +1242,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     </Show>
 
                                     <Show when={!block().render}>
-                                      <div class="px-2.5 py-1.5 border-t border-dashed border-[#d1d9e0] dark:border-[#30363d] text-[11px] text-[#59636e] dark:text-[#8b949e] flex items-center gap-1.5">
+                                      <div class="px-2.5 py-1.5 border-t border-dashed border-border-default text-[11px] text-fg-muted flex items-center gap-1.5">
                                         <PaperclipIcon size={11} />
                                         <span>Attach files by dragging & dropping or pasting.</span>
                                       </div>
@@ -1268,7 +1273,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                           const uid = block().uid;
                                           setTestValues((p) => ({ ...p, [uid]: v }));
                                         }}
-                                        class={`h-8 px-2.5 text-[13px] rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] min-w-[200px] ${
+                                        class={`h-8 px-2.5 text-[13px] rounded-md border border-border-default bg-canvas-subtle text-fg-default min-w-[200px] ${
                                           isEdit() ? "pointer-events-none" : ""
                                         }`}
                                       >
@@ -1307,8 +1312,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                               }}
                                               class={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
                                                 selected()
-                                                  ? "bg-[#0969da] text-white border-[#0969da] dark:bg-[#1f6feb] dark:border-[#1f6feb]"
-                                                  : "bg-[#f6f8fa] text-[#1f2328] border-[#d1d9e0] dark:bg-[#21262d] dark:text-[#e6edf3] dark:border-[#30363d]"
+                                                  ? "bg-accent-emphasis text-fg-on-emphasis border-accent-emphasis"
+                                                  : "bg-canvas-subtle text-fg-default border-border-default"
                                               }`}
                                             >
                                               {opt}
@@ -1326,7 +1331,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                     <For each={block().checkboxOptions.filter((c) => c.label.trim())}>
                                       {(opt) => (
                                         <label
-                                          class={`flex items-start gap-2 text-[13px] text-[#1f2328] dark:text-[#e6edf3] ${
+                                          class={`flex items-start gap-2 text-[13px] text-fg-default ${
                                             isEdit() ? "pointer-events-none" : "cursor-pointer"
                                           }`}
                                         >
@@ -1342,12 +1347,12 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                                 [opt.id]: checked,
                                               }));
                                             }}
-                                            class="mt-1 rounded border-[#d1d9e0] accent-[#1f883d]"
+                                            class="mt-1 rounded border-border-default accent-success-emphasis"
                                           />
                                           <span class="flex items-center flex-wrap gap-1">
                                             <MarkdownPreview content={opt.label} class="inline" />
                                             <Show when={opt.required}>
-                                              <span class="text-[#cf222e] dark:text-[#f85149]">
+                                              <span class="text-danger-fg">
                                                 *
                                               </span>
                                             </Show>
@@ -1361,10 +1366,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 {/* FILE UPLOAD (type: upload) CONTROL */}
                                 <Show when={block().type === "upload"}>
                                   <label
-                                    class={`block rounded-md border border-dashed border-[#afb8c1] dark:border-[#3d444d] bg-[#f6f8fa]/70 dark:bg-[#161b22]/60 p-4 text-center transition-colors ${
+                                    class={`block rounded-md border border-dashed border-neutral-muted dark:border-border-default bg-canvas-subtle/70 dark:bg-canvas-subtle/60 p-4 text-center transition-colors ${
                                       isEdit()
                                         ? "pointer-events-none"
-                                        : "cursor-pointer hover:border-[#0969da] dark:hover:border-[#58a6ff]"
+                                        : "cursor-pointer hover:border-accent-emphasis"
                                     }`}
                                   >
                                     <Show when={!isEdit()}>
@@ -1382,7 +1387,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                         }}
                                       />
                                     </Show>
-                                    <div class="flex flex-col items-center gap-1 text-xs text-[#59636e] dark:text-[#8b949e]">
+                                    <div class="flex flex-col items-center gap-1 text-xs text-fg-muted">
                                       <PaperclipIcon size={15} />
                                       <Show
                                         when={(testUploads()[block().uid] || []).length > 0}
@@ -1397,7 +1402,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                           </span>
                                         }
                                       >
-                                        <span class="font-mono text-[#1f2328] dark:text-[#f0f6fc] inline-flex items-center gap-2">
+                                        <span class="font-mono text-fg-default inline-flex items-center gap-2">
                                           <span>
                                             Attached: {(testUploads()[block().uid] || []).join(", ")}
                                           </span>
@@ -1415,7 +1420,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                                   return next;
                                                 });
                                               }}
-                                              class="p-0.5 rounded hover:bg-[#eaeef2] dark:hover:bg-[#30363d] text-[#59636e] dark:text-[#8b949e] cursor-pointer"
+                                              class="min-h-6 min-w-6 inline-flex items-center justify-center rounded hover:bg-canvas-inset dark:hover:bg-border-default text-fg-muted cursor-pointer"
                                             >
                                               <XIcon size={12} />
                                             </button>
@@ -1430,7 +1435,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                                 <Show when={props.mode === "test" && testErrors()[block().uid]}>
                                   <p
                                     role="alert"
-                                    class="text-xs text-[#cf222e] dark:text-[#ff7b72] flex items-center gap-1 pt-0.5"
+                                    class="text-xs text-danger-fg flex items-center gap-1 pt-0.5"
                                   >
                                     <CircleExclamationIcon size={12} />
                                     <span>{testErrors()[block().uid]}</span>
@@ -1452,7 +1457,7 @@ export default function CanvasPane(props: CanvasPaneProps) {
                         props.paletteDropSlot === props.activeFile.yaml.body.length)
                     }
                   >
-                    <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-1" />
+                    <div class="h-0.5 w-full rounded-full bg-accent-emphasis dark:bg-accent-default my-1" />
                   </Show>
                 </div>
 
@@ -1485,9 +1490,9 @@ export default function CanvasPane(props: CanvasPaneProps) {
 
                 {/* Test Mode Submit Button & Rendered GitHub Issue Payoff */}
                 <Show when={props.mode === "test"}>
-                  <div class="pt-4 border-t border-[#eaeef2] dark:border-[#21262d] space-y-3">
+                  <div class="pt-4 border-t border-border-subtle space-y-3">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                      <span class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                      <span class="text-xs text-fg-muted">
                         Validates <code class="font-mono">required</code> and{" "}
                         <code class="font-mono">min_length</code> constraints
                       </span>
@@ -1499,10 +1504,10 @@ export default function CanvasPane(props: CanvasPaneProps) {
                       <div
                         role="status"
                         aria-live="polite"
-                        class="animate-fade-slide rounded-lg border border-[#1f883d]/40 bg-[#ffffff] dark:bg-[#0d1117] overflow-hidden"
+                        class="animate-fade-slide rounded-lg border border-success-emphasis/40 bg-canvas-default overflow-hidden"
                       >
-                        <div class="px-3.5 py-2 bg-[#dafbe1]/60 dark:bg-[#238636]/20 border-b border-[#1f883d]/30 flex flex-wrap items-center justify-between gap-2">
-                          <span class="text-xs font-semibold text-[#1a7f37] dark:text-[#3fb950] flex items-center gap-1.5">
+                        <div class="px-3.5 py-2 bg-success-subtle/60 dark:bg-success-emphasis/20 border-b border-success-emphasis/30 flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-xs font-semibold text-success-fg flex items-center gap-1.5">
                             <CircleCheckIcon size={14} />
                             <span>Simulated GitHub Issue Created</span>
                           </span>
@@ -1525,8 +1530,8 @@ export default function CanvasPane(props: CanvasPaneProps) {
                           </div>
                         </div>
                         <div class="p-4 space-y-3">
-                          <div class="pb-2 border-b border-[#eaeef2] dark:border-[#21262d]">
-                            <h3 class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                          <div class="pb-2 border-b border-border-subtle">
+                            <h3 class="text-base font-semibold text-fg-default">
                               {testTitle()}
                             </h3>
                           </div>

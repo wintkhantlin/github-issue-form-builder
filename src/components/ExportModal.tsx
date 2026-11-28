@@ -145,19 +145,19 @@ function ExportModalDialog(props: ExportModalProps) {
       ref={dialogRef}
       aria-labelledby="export-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-2xl rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-2xl rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
     >
-      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex flex-wrap items-center justify-between gap-3">
+      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
             id="export-modal-title"
-            class="text-base font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+            class="text-base font-semibold text-fg-default"
           >
             Export & Ship to GitHub
           </h1>
-            <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+            <p class="text-xs text-fg-muted">
               Target path:{" "}
-              <code class="font-mono text-[11px] bg-[#eaeef2] dark:bg-[#21262d] px-1.5 py-0.5 rounded">
+              <code class="font-mono text-[11px] bg-canvas-inset px-1.5 py-0.5 rounded">
                 {targetPath()}
               </code>
             </p>
@@ -166,7 +166,7 @@ function ExportModalDialog(props: ExportModalProps) {
             <div
               role="tablist"
               aria-label="Export options"
-              class="inline-flex p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d] text-xs"
+              class="inline-flex p-0.5 rounded-md bg-canvas-inset border border-border-default text-xs"
             >
               <button
                 type="button"
@@ -175,8 +175,8 @@ function ExportModalDialog(props: ExportModalProps) {
                 onClick={() => setModalTab("ship")}
                 class={`px-2.5 py-1 rounded cursor-pointer font-medium ${
                   modalTab() === "ship"
-                    ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]"
-                    : "text-[#59636e] dark:text-[#8b949e]"
+                    ? "bg-white dark:bg-canvas-subtle text-fg-default"
+                    : "text-fg-muted"
                 }`}
               >
                 Files & Repo
@@ -188,8 +188,8 @@ function ExportModalDialog(props: ExportModalProps) {
                 onClick={() => setModalTab("prefill")}
                 class={`px-2.5 py-1 rounded cursor-pointer font-medium ${
                   modalTab() === "prefill"
-                    ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc]"
-                    : "text-[#59636e] dark:text-[#8b949e]"
+                    ? "bg-white dark:bg-canvas-subtle text-fg-default"
+                    : "text-fg-muted"
                 }`}
               >
                 Build Prefill URL
@@ -205,7 +205,7 @@ function ExportModalDialog(props: ExportModalProps) {
           <Show when={errorCount() > 0}>
             <div
               role="alert"
-              class="p-3 rounded-lg border border-[#d4a72c]/50 bg-[#fff8c5]/60 dark:bg-[#d29922]/15 dark:border-[#d29922]/40 flex items-start gap-2.5 text-xs text-[#9a6700] dark:text-[#e3b341]"
+              class="p-3 rounded-lg border border-attention-muted/50 bg-attention-subtle/60 dark:bg-attention-default/15 dark:border-attention-muted/40 flex items-start gap-2.5 text-xs text-attention-fg"
             >
               <TriangleExclamationIcon size={15} class="shrink-0 mt-0.5" />
               <div>
@@ -219,15 +219,15 @@ function ExportModalDialog(props: ExportModalProps) {
           {/* ==================== TAB 1: SHIP FILES (ordered 1 -> 2 -> 3 -> 4) ==================== */}
           <Show when={modalTab() === "ship"}>
             <div class="space-y-4 animate-fade-slide">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg border border-border-default bg-canvas-subtle/50 dark:bg-canvas-subtle/50">
                 <div>
                   <label
                     for="export-target-select"
-                    class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc] block"
+                    class="text-xs font-semibold text-fg-default block"
                   >
                     GitHub Schema Target
                   </label>
-                  <div class="text-[11px] text-[#59636e] dark:text-[#8b949e]">
+                  <div class="text-[11px] text-fg-muted">
                     The same YAML form schema powers Issues, Discussions, and Vulnerability Reports.
                   </div>
                 </div>
@@ -246,9 +246,9 @@ function ExportModalDialog(props: ExportModalProps) {
               </div>
 
               {/* 1. Copy File */}
-              <div class="rounded-lg border border-[#d1d9e0] dark:border-[#30363d] overflow-hidden">
-                <div class="px-3.5 py-2 bg-[#f6f8fa] dark:bg-[#161b22] border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center justify-between">
-                  <span class="text-xs font-mono font-medium text-[#1f2328] dark:text-[#f0f6fc]">
+              <div class="rounded-lg border border-border-default overflow-hidden">
+                <div class="px-3.5 py-2 bg-canvas-subtle border-b border-border-default flex items-center justify-between">
+                  <span class="text-xs font-mono font-medium text-fg-default">
                     1. {targetFilename()}
                   </span>
                   <Button variety="primary" size="sm" onClick={handleCopyCode}>
@@ -258,19 +258,19 @@ function ExportModalDialog(props: ExportModalProps) {
                     </span>
                   </Button>
                 </div>
-                <pre class="p-3 max-h-36 overflow-auto text-[11.5px] font-mono leading-relaxed text-[#1f2328] dark:text-[#e6edf3] bg-[#ffffff] dark:bg-[#0d1117]">
+                <pre class="p-3 max-h-36 overflow-auto text-[11.5px] font-mono leading-relaxed text-fg-default bg-canvas-default">
                   {code()}
                 </pre>
               </div>
 
               {/* 2. Zip Bundle & 4. Shareable Link (Wait: order 2 & 3 & 4 sequentially!) */}
               <div class="grid sm:grid-cols-2 gap-3">
-                <div class="p-3.5 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50 flex flex-col justify-between gap-3">
+                <div class="p-3.5 rounded-lg border border-border-default bg-canvas-subtle/50 dark:bg-canvas-subtle/50 flex flex-col justify-between gap-3">
                   <div>
-                    <div class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                    <div class="text-xs font-semibold text-fg-default">
                       2. Download .github Zip Bundle
                     </div>
-                    <p class="text-[11.5px] text-[#59636e] dark:text-[#8b949e] mt-1">
+                    <p class="text-[11.5px] text-fg-muted mt-1">
                       Packages your workspace inside{" "}
                       <code class="font-mono">{targetFolder()}/</code> ready to unzip at repo root.
                     </p>
@@ -281,19 +281,19 @@ function ExportModalDialog(props: ExportModalProps) {
                   </Button>
                 </div>
 
-                <div class="p-3.5 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50 flex flex-col justify-between gap-3">
+                <div class="p-3.5 rounded-lg border border-border-default bg-canvas-subtle/50 dark:bg-canvas-subtle/50 flex flex-col justify-between gap-3">
                   <div>
-                    <div class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                    <div class="text-xs font-semibold text-fg-default">
                       3. Copy Shareable Draft Link
                     </div>
-                    <p class="text-[11.5px] text-[#59636e] dark:text-[#8b949e] mt-1">
+                    <p class="text-[11.5px] text-fg-muted mt-1">
                       Compresses your full suite into the URL hash for team review without an
                       account.
                     </p>
                   </div>
                   <Button variety="secondary" size="sm" onClick={handleCopyShareLink} class="w-full">
                     {copiedShare() ? (
-                      <CheckIcon size={13} class="text-[#1f883d]" />
+                      <CheckIcon size={13} class="text-success-fg" />
                     ) : (
                       <Share2Icon size={13} />
                     )}
@@ -305,12 +305,12 @@ function ExportModalDialog(props: ExportModalProps) {
               </div>
 
               {/* 4. Open Directly in GitHub (No OAuth) */}
-              <div class="p-3.5 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50 space-y-2.5">
+              <div class="p-3.5 rounded-lg border border-border-default bg-canvas-subtle/50 dark:bg-canvas-subtle/50 space-y-2.5">
                 <div>
-                  <div class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                  <div class="text-xs font-semibold text-fg-default">
                     4. Open Directly in GitHub (Zero-OAuth Deep Link)
                   </div>
-                  <p class="text-[11.5px] text-[#59636e] dark:text-[#8b949e] mt-0.5">
+                  <p class="text-[11.5px] text-fg-muted mt-0.5">
                     Opens GitHub’s native file creation page with{" "}
                     <code class="font-mono">{targetPath()}</code> pre-filled.
                   </p>
@@ -319,7 +319,7 @@ function ExportModalDialog(props: ExportModalProps) {
                   <div class="space-y-1">
                     <label
                       for="export-repo-input"
-                      class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1] block"
+                      class="text-[11px] font-medium text-fg-muted block"
                     >
                       Repository (<code class="font-mono">owner/repo</code>)
                     </label>
@@ -340,7 +340,7 @@ function ExportModalDialog(props: ExportModalProps) {
                   <div class="space-y-1">
                     <label
                       for="export-branch-input"
-                      class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1] block"
+                      class="text-[11px] font-medium text-fg-muted block"
                     >
                       Branch
                     </label>
@@ -361,22 +361,22 @@ function ExportModalDialog(props: ExportModalProps) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={handleOpenDeepLink}
-                    class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium bg-[#1f883d] hover:bg-[#1a7f37] text-white border border-[#1f232826] shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]"
+                    class="inline-flex items-center justify-center gap-1.5 h-8 px-3 rounded-md text-xs font-medium bg-success-emphasis hover:bg-success-emphasis text-white border border-border-default/20 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                   >
                     <span>Open in GitHub</span>
                     <ExternalLinkIcon size={12} />
                   </a>
                 </div>
                 <Show when={repoError()}>
-                  <p role="alert" class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                  <p role="alert" class="text-[11px] text-danger-fg">
                     {repoError()}
                   </p>
                 </Show>
               </div>
 
               {/* Org-Wide .github Repo Tip */}
-              <div class="p-3 rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-start gap-2 text-[11.5px] text-[#59636e] dark:text-[#8b949e]">
-                <InfoIcon size={14} class="shrink-0 mt-0.5 text-[#0969da] dark:text-[#58a6ff]" />
+              <div class="p-3 rounded-lg border border-border-default bg-canvas-subtle flex items-start gap-2 text-[11.5px] text-fg-muted">
+                <InfoIcon size={14} class="shrink-0 mt-0.5 text-accent-fg" />
                 <span>
                   <strong>Org-wide default tip:</strong> Storing{" "}
                   <code class="font-mono">.github/ISSUE_TEMPLATE/</code> in a public org repo named{" "}
@@ -392,10 +392,10 @@ function ExportModalDialog(props: ExportModalProps) {
           <Show when={modalTab() === "prefill"}>
             <div class="space-y-4 animate-fade-slide">
               <div class="space-y-1">
-                <div class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+                <div class="text-xs font-semibold text-fg-default">
                   URL Query-Parameter Prefill Builder
                 </div>
-                <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                <p class="text-xs text-fg-muted">
                   GitHub uses each field’s <code class="font-mono">id</code> slug as a URL query
                   parameter so CLI crash handlers or docs links can pre-fill forms automatically.
                 </p>
@@ -404,7 +404,7 @@ function ExportModalDialog(props: ExportModalProps) {
               <div class="space-y-1">
                 <label
                   for="prefill-repo-input"
-                  class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1] block"
+                  class="text-[11px] font-medium text-fg-muted block"
                 >
                   Target Repository (<code class="font-mono">owner/repo</code>)
                 </label>
@@ -424,7 +424,7 @@ function ExportModalDialog(props: ExportModalProps) {
               <Show
                 when={prefillFields().length > 0}
                 fallback={
-                  <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                  <p class="text-xs text-fg-muted">
                     Add interactive fields with <code class="font-mono">id</code> slugs to build a
                     prefill URL.
                   </p>
@@ -436,7 +436,7 @@ function ExportModalDialog(props: ExportModalProps) {
                       <div class="grid sm:grid-cols-[150px_1fr] gap-2 items-center">
                         <label
                           for={`prefill-field-${blk.id}`}
-                          class="text-xs font-mono text-[#59636e] dark:text-[#8b949e] truncate"
+                          class="text-xs font-mono text-fg-muted truncate"
                         >
                           ?{blk.id}=
                         </label>
@@ -459,14 +459,14 @@ function ExportModalDialog(props: ExportModalProps) {
                 </div>
               </Show>
 
-              <div class="rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] p-3 space-y-2">
-                <div class="text-[11px] font-mono text-[#1f2328] dark:text-[#e6edf3] break-all">
+              <div class="rounded-lg border border-border-default bg-canvas-subtle p-3 space-y-2">
+                <div class="text-[11px] font-mono text-fg-default break-all">
                   {prefillUrl()}
                 </div>
                 <div class="flex items-center justify-end gap-2">
                   <Button variety="secondary" size="sm" onClick={handleCopyPrefill}>
                     {copiedPrefill() ? (
-                      <CheckIcon size={13} class="text-[#1f883d]" />
+                      <CheckIcon size={13} class="text-success-fg" />
                     ) : (
                       <CopyIcon size={13} />
                     )}
@@ -479,7 +479,7 @@ function ExportModalDialog(props: ExportModalProps) {
                     target="_blank"
                     rel="noreferrer"
                     onClick={handleOpenDeepLink}
-                    class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium bg-[#1f883d] hover:bg-[#1a7f37] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]"
+                    class="inline-flex items-center gap-1.5 h-7 px-3 rounded-md text-xs font-medium bg-success-emphasis hover:bg-success-emphasis text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis"
                   >
                     <span>Test on GitHub</span>
                     <ExternalLinkIcon size={11} />

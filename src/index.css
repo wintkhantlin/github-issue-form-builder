@@ -5,45 +5,336 @@
 @theme {
   --font-sans: 'Noto Sans Variable', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  /* GitHub Primer Semantic Color Tokens mapped to CSS variables */
+  --color-canvas-default: var(--canvas-default);
+  --color-canvas-subtle: var(--canvas-subtle);
+  --color-canvas-inset: var(--canvas-inset);
+  --color-canvas-overlay: var(--canvas-overlay);
+
+  --color-fg-default: var(--fg-default);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-on-emphasis: var(--fg-on-emphasis);
+
+  --color-border-default: var(--border-default);
+  --color-border-muted: var(--border-muted);
+  --color-border-subtle: var(--border-subtle);
+
+  --color-accent-default: var(--accent-default);
+  --color-accent-emphasis: var(--accent-emphasis);
+  --color-accent-muted: var(--accent-muted);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-fg: var(--accent-fg);
+
+  --color-success-default: var(--success-default);
+  --color-success-emphasis: var(--success-emphasis);
+  --color-success-muted: var(--success-muted);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-fg: var(--success-fg);
+
+  --color-danger-default: var(--danger-default);
+  --color-danger-emphasis: var(--danger-emphasis);
+  --color-danger-muted: var(--danger-muted);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-fg: var(--danger-fg);
+
+  --color-attention-default: var(--attention-default);
+  --color-attention-emphasis: var(--attention-emphasis);
+  --color-attention-muted: var(--attention-muted);
+  --color-attention-subtle: var(--attention-subtle);
+  --color-attention-fg: var(--attention-fg);
+
+  --color-done-default: var(--done-default);
+  --color-done-emphasis: var(--done-emphasis);
+  --color-done-muted: var(--done-muted);
+  --color-done-subtle: var(--done-subtle);
+  --color-done-fg: var(--done-fg);
+
+  --color-neutral-emphasis: var(--neutral-emphasis);
+  --color-neutral-muted: var(--neutral-muted);
+  --color-neutral-subtle: var(--neutral-subtle);
 }
 
 :root {
   color-scheme: light dark;
-  --canvas-bg: #ffffff;
-  --canvas-fg: #1f2328;
+
+  /* Primer Light Theme Tokens */
+  --canvas-default: #ffffff;
+  --canvas-subtle: #f6f8fa;
+  --canvas-inset: #eaeef2;
+  --canvas-overlay: #ffffff;
+
+  --fg-default: #1f2328;
+  --fg-muted: #59636e;
+  --fg-subtle: #8c959f;
+  --fg-on-emphasis: #ffffff;
+
+  --border-default: #d1d9e0;
+  --border-muted: #d8dee4;
+  --border-subtle: #eaeef2;
+
+  --accent-default: #0969da;
+  --accent-emphasis: #0969da;
+  --accent-muted: #54aeff80;
+  --accent-subtle: #ddf4ff;
+  --accent-fg: #0969da;
+
+  --success-default: #1f883d;
+  --success-emphasis: #1f883d;
+  --success-muted: #4ac26b66;
+  --success-subtle: #dafbe1;
+  --success-fg: #1a7f37;
+
+  --danger-default: #cf222e;
+  --danger-emphasis: #cf222e;
+  --danger-muted: #ff818280;
+  --danger-subtle: #ffebe9;
+  --danger-fg: #cf222e;
+
+  --attention-default: #9a6700;
+  --attention-emphasis: #bf8700;
+  --attention-muted: #d4a72c80;
+  --attention-subtle: #fff8c5;
+  --attention-fg: #9a6700;
+
+  --done-default: #8250df;
+  --done-emphasis: #8250df;
+  --done-muted: #c297ff80;
+  --done-subtle: #fbefff;
+  --done-fg: #8250df;
+
+  --neutral-emphasis: #6e7781;
+  --neutral-muted: #afb8c1;
+  --neutral-subtle: #eff1f3;
+
+  --canvas-bg: var(--canvas-default);
+  --canvas-fg: var(--fg-default);
   --selection-bg: rgba(9, 105, 218, 0.2);
   --scrollbar-thumb: #6e7781;
   --scrollbar-track: transparent;
 
   @media (prefers-color-scheme: dark) {
-    --canvas-bg: #0d1117;
-    --canvas-fg: #f0f6fc;
+    --canvas-default: #0d1117;
+    --canvas-subtle: #161b22;
+    --canvas-inset: #010409;
+    --canvas-overlay: #161b22;
+
+    --fg-default: #f0f6fc;
+    --fg-muted: #8b949e;
+    --fg-subtle: #6e7681;
+    --fg-on-emphasis: #ffffff;
+
+    --border-default: #30363d;
+    --border-muted: #21262d;
+    --border-subtle: #21262d;
+
+    --accent-default: #58a6ff;
+    --accent-emphasis: #1f6feb;
+    --accent-muted: #388bfd66;
+    --accent-subtle: #388bfd26;
+    --accent-fg: #58a6ff;
+
+    --success-default: #3fb950;
+    --success-emphasis: #238636;
+    --success-muted: #2ea04366;
+    --success-subtle: #2ea04326;
+    --success-fg: #3fb950;
+
+    --danger-default: #f85149;
+    --danger-emphasis: #da3633;
+    --danger-muted: #f8514966;
+    --danger-subtle: #f8514926;
+    --danger-fg: #ff7b72;
+
+    --attention-default: #d29922;
+    --attention-emphasis: #9e6a03;
+    --attention-muted: #d2992266;
+    --attention-subtle: #d2992226;
+    --attention-fg: #e3b341;
+
+    --done-default: #a371f7;
+    --done-emphasis: #8957e5;
+    --done-muted: #a371f766;
+    --done-subtle: #a371f726;
+    --done-fg: #d2a8ff;
+
+    --neutral-emphasis: #8b949e;
+    --neutral-muted: #3d444d;
+    --neutral-subtle: #21262d;
+
+    --canvas-bg: var(--canvas-default);
+    --canvas-fg: var(--fg-default);
     --selection-bg: rgba(56, 139, 253, 0.35);
     --scrollbar-thumb: #8b949e;
   }
 
   &:has(> head > meta[name="color-scheme"][content="light"]) {
     color-scheme: light;
-    --canvas-bg: #ffffff;
-    --canvas-fg: #1f2328;
+    --canvas-default: #ffffff;
+    --canvas-subtle: #f6f8fa;
+    --canvas-inset: #eaeef2;
+    --canvas-overlay: #ffffff;
+
+    --fg-default: #1f2328;
+    --fg-muted: #59636e;
+    --fg-subtle: #8c959f;
+    --fg-on-emphasis: #ffffff;
+
+    --border-default: #d1d9e0;
+    --border-muted: #d8dee4;
+    --border-subtle: #eaeef2;
+
+    --accent-default: #0969da;
+    --accent-emphasis: #0969da;
+    --accent-muted: #54aeff80;
+    --accent-subtle: #ddf4ff;
+    --accent-fg: #0969da;
+
+    --success-default: #1f883d;
+    --success-emphasis: #1f883d;
+    --success-muted: #4ac26b66;
+    --success-subtle: #dafbe1;
+    --success-fg: #1a7f37;
+
+    --danger-default: #cf222e;
+    --danger-emphasis: #cf222e;
+    --danger-muted: #ff818280;
+    --danger-subtle: #ffebe9;
+    --danger-fg: #cf222e;
+
+    --attention-default: #9a6700;
+    --attention-emphasis: #bf8700;
+    --attention-muted: #d4a72c80;
+    --attention-subtle: #fff8c5;
+    --attention-fg: #9a6700;
+
+    --done-default: #8250df;
+    --done-emphasis: #8250df;
+    --done-muted: #c297ff80;
+    --done-subtle: #fbefff;
+    --done-fg: #8250df;
+
+    --neutral-emphasis: #6e7781;
+    --neutral-muted: #afb8c1;
+    --neutral-subtle: #eff1f3;
+
+    --canvas-bg: var(--canvas-default);
+    --canvas-fg: var(--fg-default);
     --selection-bg: rgba(9, 105, 218, 0.2);
     --scrollbar-thumb: #6e7781;
   }
 
   &:has(> head > meta[name="color-scheme"][content="dark"]) {
     color-scheme: dark;
-    --canvas-bg: #0d1117;
-    --canvas-fg: #f0f6fc;
+    --canvas-default: #0d1117;
+    --canvas-subtle: #161b22;
+    --canvas-inset: #010409;
+    --canvas-overlay: #161b22;
+
+    --fg-default: #f0f6fc;
+    --fg-muted: #8b949e;
+    --fg-subtle: #6e7681;
+    --fg-on-emphasis: #ffffff;
+
+    --border-default: #30363d;
+    --border-muted: #21262d;
+    --border-subtle: #21262d;
+
+    --accent-default: #58a6ff;
+    --accent-emphasis: #1f6feb;
+    --accent-muted: #388bfd66;
+    --accent-subtle: #388bfd26;
+    --accent-fg: #58a6ff;
+
+    --success-default: #3fb950;
+    --success-emphasis: #238636;
+    --success-muted: #2ea04366;
+    --success-subtle: #2ea04326;
+    --success-fg: #3fb950;
+
+    --danger-default: #f85149;
+    --danger-emphasis: #da3633;
+    --danger-muted: #f8514966;
+    --danger-subtle: #f8514926;
+    --danger-fg: #ff7b72;
+
+    --attention-default: #d29922;
+    --attention-emphasis: #9e6a03;
+    --attention-muted: #d2992266;
+    --attention-subtle: #d2992226;
+    --attention-fg: #e3b341;
+
+    --done-default: #a371f7;
+    --done-emphasis: #8957e5;
+    --done-muted: #a371f766;
+    --done-subtle: #a371f726;
+    --done-fg: #d2a8ff;
+
+    --neutral-emphasis: #8b949e;
+    --neutral-muted: #3d444d;
+    --neutral-subtle: #21262d;
+
+    --canvas-bg: var(--canvas-default);
+    --canvas-fg: var(--fg-default);
     --selection-bg: rgba(56, 139, 253, 0.35);
     --scrollbar-thumb: #8b949e;
   }
+}
 
-  @supports (color: light-dark(white, black)) {
-    --canvas-bg: light-dark(#ffffff, #0d1117);
-    --canvas-fg: light-dark(#1f2328, #f0f6fc);
-    --selection-bg: light-dark(rgba(9, 105, 218, 0.2), rgba(56, 139, 253, 0.35));
-    --scrollbar-thumb: light-dark(#6e7781, #8b949e);
-  }
+.dark {
+  --canvas-default: #0d1117;
+  --canvas-subtle: #161b22;
+  --canvas-inset: #010409;
+  --canvas-overlay: #161b22;
+
+  --fg-default: #f0f6fc;
+  --fg-muted: #8b949e;
+  --fg-subtle: #6e7681;
+  --fg-on-emphasis: #ffffff;
+
+  --border-default: #30363d;
+  --border-muted: #21262d;
+  --border-subtle: #21262d;
+
+  --accent-default: #58a6ff;
+  --accent-emphasis: #1f6feb;
+  --accent-muted: #388bfd66;
+  --accent-subtle: #388bfd26;
+  --accent-fg: #58a6ff;
+
+  --success-default: #3fb950;
+  --success-emphasis: #238636;
+  --success-muted: #2ea04366;
+  --success-subtle: #2ea04326;
+  --success-fg: #3fb950;
+
+  --danger-default: #f85149;
+  --danger-emphasis: #da3633;
+  --danger-muted: #f8514966;
+  --danger-subtle: #f8514926;
+  --danger-fg: #ff7b72;
+
+  --attention-default: #d29922;
+  --attention-emphasis: #9e6a03;
+  --attention-muted: #d2992266;
+  --attention-subtle: #d2992226;
+  --attention-fg: #e3b341;
+
+  --done-default: #a371f7;
+  --done-emphasis: #8957e5;
+  --done-muted: #a371f766;
+  --done-subtle: #a371f726;
+  --done-fg: #d2a8ff;
+
+  --neutral-emphasis: #8b949e;
+  --neutral-muted: #3d444d;
+  --neutral-subtle: #21262d;
+
+  --canvas-bg: var(--canvas-default);
+  --canvas-fg: var(--fg-default);
+  --selection-bg: rgba(56, 139, 253, 0.35);
+  --scrollbar-thumb: #8b949e;
 }
 
 @layer base {
@@ -317,15 +608,15 @@ dialog.gitg-dialog[open]::backdrop {
   }
 }
 
-/* GitHub Primer Prism Syntax Highlighting (Light & Dark) */
+/* GitHub Primer Prism Syntax Highlighting (Light & Dark mapped to CSS Variables) */
 .token.comment,
 .token.prolog,
 .token.doctype,
 .token.cdata {
-  color: #6e7781;
+  color: var(--fg-muted);
 }
 .token.punctuation {
-  color: #1f2328;
+  color: var(--fg-default);
 }
 .token.property,
 .token.tag,
@@ -335,7 +626,7 @@ dialog.gitg-dialog[open]::backdrop {
 .token.symbol,
 .token.key,
 .token.atrule {
-  color: #0550ae;
+  color: var(--accent-fg);
 }
 .token.selector,
 .token.attr-name,
@@ -343,53 +634,17 @@ dialog.gitg-dialog[open]::backdrop {
 .token.char,
 .token.builtin,
 .token.inserted {
-  color: #0a3069;
+  color: var(--accent-default);
 }
 .token.operator,
 .token.entity,
 .token.url {
-  color: #953800;
+  color: var(--attention-fg);
 }
 .token.keyword {
-  color: #cf222e;
+  color: var(--danger-fg);
 }
 .token.important,
 .token.bold {
   font-weight: 600;
-}
-
-html.dark .token.comment,
-html.dark .token.prolog,
-html.dark .token.doctype,
-html.dark .token.cdata {
-  color: #8b949e;
-}
-html.dark .token.punctuation {
-  color: #c9d1d9;
-}
-html.dark .token.property,
-html.dark .token.tag,
-html.dark .token.boolean,
-html.dark .token.number,
-html.dark .token.constant,
-html.dark .token.symbol,
-html.dark .token.key,
-html.dark .token.atrule {
-  color: #79c0ff;
-}
-html.dark .token.selector,
-html.dark .token.attr-name,
-html.dark .token.string,
-html.dark .token.char,
-html.dark .token.builtin,
-html.dark .token.inserted {
-  color: #a5d6ff;
-}
-html.dark .token.operator,
-html.dark .token.entity,
-html.dark .token.url {
-  color: #ffa657;
-}
-html.dark .token.keyword {
-  color: #ff7b72;
 }

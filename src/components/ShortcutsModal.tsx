@@ -36,12 +36,12 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       ref={dialogRef}
       aria-labelledby="shortcuts-modal-title"
       {...({ closedby: "any" } as Record<string, string>)}
-      class="gitg-dialog w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] shadow-2xl overflow-hidden"
+      class="gitg-dialog w-full max-w-lg rounded-xl border border-border-default bg-canvas-default shadow-2xl overflow-hidden"
     >
-      <div class="px-5 py-3.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between">
+      <div class="px-5 py-3.5 border-b border-border-default bg-canvas-subtle flex items-center justify-between">
         <h1
           id="shortcuts-modal-title"
-          class="text-sm font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+          class="text-sm font-semibold text-fg-default"
         >
           Keyboard Shortcuts & GitHub Template Guide
         </h1>
@@ -51,22 +51,22 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
       </div>
 
         <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          <div class="divide-y divide-[#eaeef2] dark:divide-[#21262d] border border-[#d1d9e0] dark:border-[#30363d] rounded-lg overflow-hidden">
+          <div class="divide-y divide-border-subtle border border-border-default rounded-lg overflow-hidden">
             <For each={SHORTCUTS}>
               {(item) => (
-                <div class="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-[#ffffff] dark:bg-[#0d1117]">
-                  <span class="text-[#1f2328] dark:text-[#e6edf3]">{item.desc}</span>
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs bg-canvas-default">
+                  <span class="text-fg-default">{item.desc}</span>
                   <div class="flex items-center gap-1 shrink-0 font-mono text-[11px]">
                     <For each={item.keys}>
                       {(k) => (
-                        <kbd class="px-1.5 py-0.5 rounded border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] text-[#1f2328] dark:text-[#f0f6fc]">
+                        <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default">
                           {k}
                         </kbd>
                       )}
                     </For>
                     <Show when={item.alt}>
-                      <span class="text-[#59636e] dark:text-[#8b949e]">or</span>
-                      <kbd class="px-1.5 py-0.5 rounded border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] text-[#1f2328] dark:text-[#f0f6fc]">
+                      <span class="text-fg-muted">or</span>
+                      <kbd class="px-1.5 py-0.5 rounded border border-border-default bg-canvas-subtle text-fg-default">
                         {item.alt}
                       </kbd>
                     </Show>
@@ -76,18 +76,18 @@ function ShortcutsModalDialog(props: { onClose: () => void }) {
             </For>
           </div>
 
-          <div class="p-3 rounded-lg bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] space-y-1.5 text-xs text-[#59636e] dark:text-[#8b949e]">
-            <div class="font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+          <div class="p-3 rounded-lg bg-canvas-subtle border border-border-default space-y-1.5 text-xs text-fg-muted">
+            <div class="font-semibold text-fg-default">
               GitHub Template File Types
             </div>
             <p>
-              <code class="font-mono text-[#1f2328] dark:text-[#f0f6fc]">.yml</code> Issue Forms
+              <code class="font-mono text-fg-default">.yml</code> Issue Forms
               enforce structured inputs & validations.{" "}
-              <code class="font-mono text-[#1f2328] dark:text-[#f0f6fc]">.md</code> templates use
+              <code class="font-mono text-fg-default">.md</code> templates use
               frontmatter + freeform Markdown.{" "}
-              <code class="font-mono text-[#1f2328] dark:text-[#f0f6fc]">config.yml</code>{" "}
+              <code class="font-mono text-fg-default">config.yml</code>{" "}
               controls blank-issue creation and external links on{" "}
-              <code class="font-mono text-[#1f2328] dark:text-[#f0f6fc]">/issues/new/choose</code>.
+              <code class="font-mono text-fg-default">/issues/new/choose</code>.
             </p>
           </div>
         </div>

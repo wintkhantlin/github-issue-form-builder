@@ -192,10 +192,10 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           inputRef?.focus({ preventScroll: true });
         }
       }}
-      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-2xl overflow-hidden"
+      class="gitg-dialog gitg-dialog-top w-full max-w-lg rounded-xl border border-border-default bg-canvas-overlay shadow-2xl overflow-hidden"
     >
-      <div class="px-3.5 py-2.5 border-b border-[#d1d9e0] dark:border-[#30363d] flex items-center gap-2.5">
-        <SearchIcon size={15} class="text-[#59636e] dark:text-[#8b949e] shrink-0" />
+      <div class="px-3.5 py-2.5 border-b border-border-default flex items-center gap-2.5">
+        <SearchIcon size={15} class="text-fg-muted shrink-0" />
         <input
           ref={inputRef}
           type="text"
@@ -203,7 +203,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
           role="combobox"
           aria-expanded="true"
           aria-autocomplete="list"
-          aria-controls="quick-insert-listbox"
+          aria-controls={filtered().length > 0 ? "quick-insert-listbox" : undefined}
           aria-activedescendant={activeOptionId()}
           aria-label="Search commands, blocks, and files"
           value={query()}
@@ -213,32 +213,32 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
-          class="flex-1 bg-transparent text-sm text-[#1f2328] dark:text-[#f0f6fc] placeholder:text-[#59636e] dark:placeholder:text-[#8b949e] outline-none"
+          class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none"
         />
         <button
           type="button"
           tabIndex={-1}
           aria-label="Close quick insert palette"
           onClick={props.onClose}
-          class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-[#d1d9e0] dark:border-[#30363d] text-[#59636e] dark:text-[#8b949e] hover:text-[#1f2328] dark:hover:text-[#f0f6fc] cursor-pointer"
+          class="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border-default text-fg-muted hover:text-fg-default cursor-pointer"
         >
           ESC
         </button>
       </div>
 
-        <div
-          id="quick-insert-listbox"
-          role="listbox"
-          aria-label="Commands"
-          class="max-h-72 overflow-y-auto p-1.5 space-y-0.5"
+        <Show
+          when={filtered().length > 0}
+          fallback={
+            <div class="py-8 text-center text-xs text-fg-muted p-1.5">
+              No matching commands or blocks.
+            </div>
+          }
         >
-          <Show
-            when={filtered().length > 0}
-            fallback={
-              <div class="py-8 text-center text-xs text-[#59636e] dark:text-[#8b949e]">
-                No matching commands or blocks.
-              </div>
-            }
+          <div
+            id="quick-insert-listbox"
+            role="listbox"
+            aria-label="Commands"
+            class="max-h-72 overflow-y-auto p-1.5 space-y-0.5"
           >
             <For each={filtered()}>
               {(item, idx) => (
@@ -253,8 +253,8 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
                   onClick={() => runItem(item)}
                   class={`w-full px-3 py-2 rounded-md flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
                     cursor() === idx()
-                      ? "bg-[#ddf4ff] text-[#0969da] dark:bg-[#1f6feb]/20 dark:text-[#79c0ff]"
-                      : "text-[#1f2328] dark:text-[#e6edf3] hover:bg-[#f6f8fa] dark:hover:bg-[#21262d]"
+                      ? "bg-accent-subtle text-accent-fg"
+                      : "text-fg-default hover:bg-canvas-subtle"
                   }`}
                 >
                   <div class="flex items-center gap-2.5 min-w-0">
@@ -282,8 +282,8 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
                 </button>
               )}
             </For>
-          </Show>
-        </div>
+          </div>
+        </Show>
     </dialog>
   );
 }

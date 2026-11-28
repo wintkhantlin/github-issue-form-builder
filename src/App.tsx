@@ -852,7 +852,7 @@ const App: Component = () => {
   });
 
   return (
-    <div class="h-screen w-screen flex flex-col overflow-hidden bg-[#ffffff] dark:bg-[#0d1117] text-[#1f2328] dark:text-[#f0f6fc]">
+    <div class="h-screen w-screen flex flex-col overflow-hidden bg-canvas-default text-fg-default">
       <TopBar
         files={files()}
         activeFileId={activeFile().id}
@@ -882,7 +882,7 @@ const App: Component = () => {
       <Show when={viewingSharedDraft()}>
         <div
           role="status"
-          class="px-4 py-1.5 bg-[#ddf4ff] dark:bg-[#1f6feb]/20 border-b border-[#54aeff]/50 dark:border-[#388bfd]/40 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0550ae] dark:text-[#79c0ff] shrink-0"
+          class="px-4 py-1.5 bg-accent-subtle border-b border-accent-muted flex flex-wrap items-center justify-between gap-2 text-xs text-accent-fg shrink-0"
         >
           <span>
             Viewing a shared draft link — your saved local templates have not been overwritten.
@@ -916,8 +916,8 @@ const App: Component = () => {
       </Show>
 
       {/* Mobile (<768px) Mode & Inspector Drawer Trigger */}
-      <div class="md:hidden px-3 py-2 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
-        <div class="inline-flex flex-1 p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]">
+      <div class="md:hidden px-3 py-2 border-b border-border-default bg-canvas-subtle flex items-center justify-between gap-2 shrink-0">
+        <div class="inline-flex flex-1 p-0.5 rounded-md bg-canvas-inset border border-border-default">
           {(["edit", "test", "yaml", "chooser"] as const).map((m) => (
             <button
               type="button"
@@ -927,8 +927,8 @@ const App: Component = () => {
               }}
               class={`flex-1 py-1.5 rounded text-[11px] font-medium capitalize cursor-pointer transition-colors ${
                 mode() === m
-                  ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
-                  : "text-[#59636e] dark:text-[#8b949e]"
+                  ? "bg-white dark:bg-canvas-subtle text-fg-default shadow-2xs"
+                  : "text-fg-muted"
               }`}
             >
               {m === "yaml" ? "YAML" : m}
@@ -986,7 +986,7 @@ const App: Component = () => {
         <div
           class={
             mobileInspectorOpen()
-              ? "fixed inset-x-0 bottom-0 h-[66vh] z-40 rounded-t-xl overflow-hidden shadow-2xl border-t border-[#d1d9e0] dark:border-[#30363d] md:static md:h-full md:w-auto md:rounded-none md:shadow-none md:border-t-0 flex"
+              ? "fixed inset-x-0 bottom-0 h-[66vh] z-40 rounded-t-xl overflow-hidden shadow-2xl border-t border-border-default md:static md:h-full md:w-auto md:rounded-none md:shadow-none md:border-t-0 flex"
               : "hidden md:flex h-full"
           }
         >
@@ -1019,24 +1019,24 @@ const App: Component = () => {
             <div
               role="status"
               aria-live="polite"
-              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-[#30363d] bg-[#1f2328] text-[#f0f6fc] shadow-xl flex items-center gap-3 text-xs"
+              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-border-default bg-fg-default text-fg-default shadow-xl flex items-center gap-3 text-xs"
             >
               <span>{toast().message}</span>
               <button
                 type="button"
                 onClick={handleUndo}
-                class="inline-flex items-center gap-1 font-semibold text-[#58a6ff] hover:underline cursor-pointer"
+                class="inline-flex items-center gap-1 min-h-6 px-1.5 font-semibold text-accent-fg hover:underline cursor-pointer"
               >
-                <UndoIcon size={12} />
+                <UndoIcon size={12} aria-hidden="true" />
                 <span>Undo</span>
               </button>
               <button
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setUndoToast(null)}
-                class="text-[#8b949e] hover:text-white cursor-pointer p-0.5"
+                class="min-h-6 min-w-6 inline-flex items-center justify-center text-fg-muted hover:text-white cursor-pointer rounded"
               >
-                <XIcon size={13} />
+                <XIcon size={13} aria-hidden="true" />
               </button>
             </div>
           )}
@@ -1052,12 +1052,12 @@ const App: Component = () => {
                   transform: `translate3d(${drag().clientX + 12}px, ${drag().clientY + 12}px, 0)`,
                   "will-change": "transform",
                 }}
-                class="fixed left-0 top-0 pointer-events-none z-50 px-2.5 py-1.5 rounded-md border border-[#0969da] bg-[#ffffff] dark:bg-[#161b22] text-[#1f2328] dark:text-[#f0f6fc] shadow-lg flex items-center gap-2 text-xs font-medium"
+                class="fixed left-0 top-0 pointer-events-none z-50 px-2.5 py-1.5 rounded-md border border-accent-emphasis bg-canvas-overlay text-fg-default shadow-lg flex items-center gap-2 text-xs font-medium"
               >
                 <BlockTypeIcon
                   type={drag().type}
                   size={13}
-                  class="text-[#0969da] dark:text-[#58a6ff]"
+                  class="text-accent-fg"
                 />
                 <span>{info()?.name || drag().type}</span>
               </div>
