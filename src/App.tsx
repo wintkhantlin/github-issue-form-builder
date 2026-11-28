@@ -20,6 +20,7 @@ import { validateWorkspaceFile } from "./utils/validator";
 import { decodeDraftHash } from "./utils/shareHash";
 import { prefersReducedMotion } from "./utils/focusTrap";
 import { createCopyFeedback, createTimeout } from "./utils/timers";
+import { createPopupStack } from "./utils/popupStack";
 import {
   createEmptyBlock,
   dedupeSlug,
@@ -196,14 +197,17 @@ const App: Component = () => {
     });
   });
 
-  // Canvas, Inspector & Modal state
+  // Canvas & Inspector state
   const [mode, setMode] = createSignal<CanvasMode>("edit");
   const [railTab, setRailTab] = createSignal<RailTab>("metadata");
-  const [mobileInspectorOpen, setMobileInspectorOpen] = createSignal(false);
-  const [galleryOpen, setGalleryOpen] = createSignal(false);
-  const [exportOpen, setExportOpen] = createSignal(false);
-  const [quickInsertOpen, setQuickInsertOpen] = createSignal(false);
-  const [shortcutsOpen, setShortcutsOpen] = createSignal(false);
+
+  // Popup LIFO Stack (Gallery, Export, QuickInsert, Shortcuts, MobileDrawer)
+  const popups = createPopupStack();
+  const mobileInspectorOpen = () => popups.isOpen("mobileInspector");
+  const galleryOpen = () => popups.isOpen("gallery");
+  const exportOpen = () => popups.isOpen("export");
+  const quickInsertOpen = () => popups.isOpen("quickInsert");
+  const shortcutsOpen = () => popups.isOpen("shortcuts");
 
   // Selection, hover, & jump-pulse state
   const [selectedBlockUid, setSelectedBlockUid] = createSignal<string | null>(null);
@@ -275,7 +279,7 @@ const App: Component = () => {
       if (!dragging && Math.hypot(dx, dy) < 5) return;
       if (!dragging) {
         dragging = true;
-        setMobileInspectorOpen(false);
+        popups.remove("mobileInspector");
         if (mode() !== "edit") setMode("edit");
         requestAnimationFrame(cacheCanvasGeometry);
         cacheCanvasGeometry();
@@ -436,7 +440,7 @@ const App: Component = () => {
     });
     selectBlock(block.uid);
     setMode("edit");
-    setMobileInspectorOpen(false);
+    popups.remove("mobileInspector");
     requestAnimationFrame(() => {
       const card = document.getElementById(`block-card-${block.uid}`);
       card?.scrollIntoView({
@@ -685,7 +689,7 @@ const App: Component = () => {
   const handleJumpToField = (uid: string) => {
     selectBlock(uid);
     setMode("edit");
-    setMobileInspectorOpen(false);
+    popups.remove("mobileInspector");
     requestAnimationFrame(() => {
       document.getElementById(`block-card-${uid}`)?.scrollIntoView({
         behavior: scrollBehavior(),
@@ -722,7 +726,8 @@ const App: Component = () => {
     }
 
     setMode("edit");
-    setMobileInspectorOpen(!isCanvasTarget);
+    if (!isCanvasTarget) popups.push("mobileInspector");
+    else popups.remove("mobileInspector");
 
     requestAnimationFrame(() => {
       if (issue.targetBlockUid && activeFile().kind === "yaml") {
@@ -831,31 +836,27 @@ const App: Component = () => {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setQuickInsertOpen((o) => !o);
+        popups.toggle("quickInsert");
         return;
       }
 
       if (
         e.key === "/" &&
         !isTyping &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !shortcutsOpen()
+        !popups.hasPopups()
       ) {
         e.preventDefault();
-        setQuickInsertOpen(true);
+        popups.push("quickInsert");
         return;
       }
 
       if (
         e.key === "?" &&
         !isTyping &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !quickInsertOpen()
+        !popups.isOpen("shortcuts")
       ) {
         e.preventDefault();
-        setShortcutsOpen((o) => !o);
+        popups.push("shortcuts");
         return;
       }
 
@@ -886,16 +887,20 @@ const App: Component = () => {
         return;
       }
 
-      if (
-        e.key === "Escape" &&
-        !quickInsertOpen() &&
-        !galleryOpen() &&
-        !exportOpen() &&
-        !shortcutsOpen()
-      ) {
-        if (mobileInspectorOpen()) {
-          setMobileInspectorOpen(false);
-        } else if (selectedBlockUid()) {
+      if (e.key === "Escape") {
+        if (popups.hasPopups()) {
+          const top = popups.top();
+          // Mobile drawer isn't a native <dialog>, so handle Escape manually
+          if (top === "mobileInspector") {
+            e.preventDefault();
+            popups.pop();
+            return;
+          }
+          // Native <dialog> popups receive Escape from the browser top layer,
+          // firing their "close" handler which invokes onClose() -> popups.remove(id).
+          return;
+        }
+        if (selectedBlockUid()) {
           selectBlock(null);
         }
       }
@@ -926,10 +931,10 @@ const App: Component = () => {
         saveStatus={saveStatus()}
         theme={theme()}
         onToggleTheme={handleToggleTheme}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onOpenQuickInsert={() => setQuickInsertOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
-        onOpenExport={() => setExportOpen(true)}
+        onOpenGallery={() => popups.push("gallery")}
+        onOpenQuickInsert={() => popups.push("quickInsert")}
+        onOpenShortcuts={() => popups.push("shortcuts")}
+        onOpenExport={() => popups.push("export")}
         issueCount={issueCount()}
       />
 
@@ -977,7 +982,7 @@ const App: Component = () => {
             <button
               type="button"
               onClick={() => {
-                setMobileInspectorOpen(false);
+                popups.remove("mobileInspector");
                 handleModeChange(m);
               }}
               class={`flex-1 py-1.5 rounded text-[11px] font-medium capitalize cursor-pointer transition-colors ${
@@ -993,7 +998,7 @@ const App: Component = () => {
         <Button
           variety="secondary"
           size="sm"
-          onClick={() => setMobileInspectorOpen((o) => !o)}
+          onClick={() => popups.toggle("mobileInspector")}
           class="h-8 px-2.5 shrink-0"
         >
           Inspect
@@ -1033,7 +1038,7 @@ const App: Component = () => {
         {/* Mobile Backdrop for Inspector Sheet */}
         <Show when={mobileInspectorOpen()}>
           <div
-            onClick={() => setMobileInspectorOpen(false)}
+            onClick={() => popups.remove("mobileInspector")}
             class="md:hidden fixed inset-0 z-30 bg-black/40 animate-backdrop-in"
           />
         </Show>
@@ -1067,7 +1072,7 @@ const App: Component = () => {
             onToggleFormat={handleToggleFormat}
             onValidationTrigger={runValidationNow}
             visitCount={visitCount()}
-            onCloseMobile={() => setMobileInspectorOpen(false)}
+            onCloseMobile={() => popups.remove("mobileInspector")}
           />
         </div>
 
@@ -1129,7 +1134,7 @@ const App: Component = () => {
         <Suspense>
           <TemplateGalleryModal
             open={galleryOpen()}
-            onClose={() => setGalleryOpen(false)}
+            onClose={() => popups.remove("gallery")}
             onLoadPreset={handleLoadPreset}
           />
         </Suspense>
@@ -1139,7 +1144,7 @@ const App: Component = () => {
         <Suspense>
           <ExportModal
             open={exportOpen()}
-            onClose={() => setExportOpen(false)}
+            onClose={() => popups.remove("export")}
             files={files()}
             activeFile={activeFile()}
             issues={validatedIssues()}
@@ -1149,7 +1154,7 @@ const App: Component = () => {
 
       <QuickInsertModal
         open={quickInsertOpen()}
-        onClose={() => setQuickInsertOpen(false)}
+        onClose={() => popups.remove("quickInsert")}
         files={files()}
         activeFileId={activeFile().id}
         canInsertBlock={activeFile().kind === "yaml"}
@@ -1157,14 +1162,14 @@ const App: Component = () => {
         onSelectFile={handleSelectFile}
         onResetFile={handleResetFile}
         onModeChange={handleModeChange}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onOpenExport={() => setExportOpen(true)}
-        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenGallery={() => popups.push("gallery")}
+        onOpenExport={() => popups.push("export")}
+        onOpenShortcuts={() => popups.push("shortcuts")}
       />
 
       <Show when={shortcutsOpen()}>
         <Suspense>
-          <ShortcutsModal open={shortcutsOpen()} onClose={() => setShortcutsOpen(false)} />
+          <ShortcutsModal open={shortcutsOpen()} onClose={() => popups.remove("shortcuts")} />
         </Suspense>
       </Show>
     </div>
