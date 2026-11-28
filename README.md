@@ -110,4 +110,4 @@ Maintainers configuring repository topics:
 
 ## 👤 Author
 
-Crafted by **[Wint Khant Lin](https://wintkhantlin.com)** ([@wintkhantlin](https://github.com/wintkhantlin)) · Made with ❤️ in Myanmar 🇲🇲
+Crafted by **[Wint Khant Lin](https://wintkhantlin.com)** ([@wintkhantlin](https://github.com/wintkhantlin)) · Made with care in Myanmar 🇲🇲

@@ -38,10 +38,15 @@ export interface ButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement>
 }
 
 export default function Button(props: ButtonProps) {
-  const [local, rest] = splitProps(props, ["variety", "size", "class", "children"]);
+  const [local, rest] = splitProps(props, ["variety", "size", "class", "children", "onClick"]);
   return (
     <button
       type="button"
+      onClick={(e) => {
+        if (typeof local.onClick === "function") {
+          (local.onClick as (e: MouseEvent) => void)(e);
+        }
+      }}
       {...rest}
       class={twMerge(
         buttonVariants({

@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import { createEffect, createSignal, For, Show } from "solid-js";
 import PlusIcon from "lucide-solid/icons/plus";
 import XIcon from "lucide-solid/icons/x";
 import UndoIcon from "lucide-solid/icons/undo-2";
@@ -124,8 +124,16 @@ export default function TopBar(props: TopBarProps) {
     );
   };
 
+  createEffect(() => {
+    const id = props.activeFileId;
+    const idx = props.files.findIndex((f) => f.id === id);
+    if (idx >= 0 && fileTabRefs[idx]) {
+      fileTabRefs[idx]?.scrollIntoView({ inline: "nearest", behavior: "smooth" });
+    }
+  });
+
   return (
-    <header class="h-[52px] w-full bg-canvas-subtle border-b border-border-default px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 select-none">
+    <header class="relative z-20 h-[52px] w-full bg-canvas-subtle border-b border-border-default px-2.5 sm:px-3 flex items-center justify-between gap-2 shrink-0 select-none">
       {/* Left: Brand + Templates + Multi-file Tabs */}
       <div class="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 md:flex-initial">
         <div class="flex items-center gap-2 pr-2 border-r border-border-default shrink-0">
@@ -157,13 +165,14 @@ export default function TopBar(props: TopBarProps) {
         {/* Multi-file Tabs: role="tablist" owns only role="tab" children */}
         <div class="flex items-center gap-1 min-w-0 flex-1 sm:flex-initial">
           <div
-            class="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full sm:max-w-[320px] md:max-w-[400px] lg:max-w-[480px] xl:max-w-[560px]"
+            class="flex items-center gap-1 overflow-x-auto scrollbar-thin max-w-full sm:max-w-[320px] md:max-w-[400px] lg:max-w-[480px] xl:max-w-[560px] p-0.5"
             role="tablist"
             aria-label="Template files"
           >
             <For each={props.files}>
               {(file, idx) => {
                 const isActive = () => file.id === props.activeFileId;
+                const isEditing = () => editingId() === file.id;
                 return (
                   <button
                     ref={(el) => (fileTabRefs[idx()] = el)}
@@ -171,9 +180,14 @@ export default function TopBar(props: TopBarProps) {
                     role="tab"
                     aria-selected={isActive()}
                     tabindex={isActive() ? 0 : -1}
-                    onClick={() => props.onSelectFile(file.id)}
+                    onClick={() => {
+                      if (!isEditing()) props.onSelectFile(file.id);
+                    }}
                     onDblClick={() => startRename(file)}
-                    onKeyDown={(e) => handleFileTabKeyDown(e, idx())}
+                    onKeyDown={(e) => {
+                      if (isEditing()) return;
+                      handleFileTabKeyDown(e, idx());
+                    }}
                     title={`${file.filename} · Click to switch · Double-click to rename`}
                     class={`inline-flex items-center gap-1.5 min-h-8 md:min-h-7 px-2.5 rounded-md text-[12px] font-mono border transition-all duration-150 shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-emphasis ${
                       isActive()
@@ -182,35 +196,38 @@ export default function TopBar(props: TopBarProps) {
                     }`}
                   >
                     {fileIcon(file.kind)}
-                    <span class="truncate max-w-[130px] sm:max-w-[160px]">{file.filename}</span>
+                    <Show
+                      when={isEditing()}
+                      fallback={<span class="truncate max-w-[130px] sm:max-w-[160px]">{file.filename}</span>}
+                    >
+                      <input
+                        type="text"
+                        aria-label={`Rename ${file.filename}`}
+                        value={draftName()}
+                        autofocus
+                        onClick={(e) => e.stopPropagation()}
+                        onInput={(e) => setDraftName(e.currentTarget.value)}
+                        onCompositionEnd={ime.onCompositionEnd}
+                        onBlur={() => commitRename(file.id)}
+                        onKeyDown={(e) => {
+                          e.stopPropagation();
+                          if (e.key === "Enter") {
+                            if (e.isComposing || ime.isConfirming(e)) return;
+                            e.preventDefault();
+                            commitRename(file.id);
+                          } else if (e.key === "Escape") {
+                            e.preventDefault();
+                            setEditingId(null);
+                          }
+                        }}
+                        class="w-24 sm:w-28 bg-canvas-subtle dark:bg-canvas-inset px-1 py-0.5 rounded border border-accent-emphasis outline-none text-[12px] font-mono text-fg-default cursor-text"
+                      />
+                    </Show>
                   </button>
                 );
               }}
             </For>
           </div>
-
-          <Show when={editingId() !== null}>
-            <div class="flex items-center gap-1 h-8 md:h-7 px-2 rounded-md border border-accent-emphasis bg-canvas-default shrink-0">
-              <input
-                type="text"
-                aria-label="Rename template file"
-                value={draftName()}
-                autofocus
-                onInput={(e) => setDraftName(e.currentTarget.value)}
-                onCompositionEnd={ime.onCompositionEnd}
-                onBlur={() => editingId() && commitRename(editingId()!)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    if (e.isComposing || ime.isConfirming(e)) return;
-                    e.preventDefault();
-                    if (editingId()) commitRename(editingId()!);
-                  }
-                  if (e.key === "Escape") setEditingId(null);
-                }}
-                class="w-28 bg-transparent outline-none text-[12px] font-mono text-fg-default cursor-text"
-              />
-            </div>
-          </Show>
 
           <div class="flex items-center gap-1 shrink-0">
             <Show when={editingId() !== props.activeFile.id}>

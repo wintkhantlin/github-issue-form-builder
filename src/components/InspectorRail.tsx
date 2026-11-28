@@ -1883,9 +1883,9 @@ export default function InspectorRail(props: InspectorRailProps) {
               >
                 Valid GitHub Schema ·{" "}
                 {props.file.kind === "yaml"
-                  ? `${props.file.yaml.body.length} fields`
+                  ? `${props.file.yaml.body.length} ${props.file.yaml.body.length === 1 ? "field" : "fields"}`
                   : props.file.kind === "config"
-                    ? `${props.file.config.contact_links.length} links`
+                    ? `${props.file.config.contact_links.length} ${props.file.config.contact_links.length === 1 ? "link" : "links"}`
                     : "Markdown"}{" "}
                 · {props.file.filename}
               </Show>

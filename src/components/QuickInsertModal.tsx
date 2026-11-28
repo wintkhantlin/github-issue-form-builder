@@ -227,6 +227,7 @@ function QuickInsertDialog(props: QuickInsertModalProps) {
             setQuery(e.currentTarget.value);
             setCursor(0);
           }}
+          onKeyDown={handlePaletteKeyDown}
           class="flex-1 bg-transparent text-sm text-fg-default placeholder:text-fg-muted outline-none cursor-text"
         />
         <button

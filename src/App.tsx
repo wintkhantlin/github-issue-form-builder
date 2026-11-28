@@ -342,24 +342,14 @@ const App: Component = () => {
     selectBlock(null);
   };
 
-  // Debounced validation (400ms pause after typing, or immediate on blur/action)
-  const [validatedIssues, setValidatedIssues] = createSignal<ValidationIssue[]>(
-    validateWorkspaceFile(initial.files[0], initial.files)
-  );
-  const validateTimeout = createTimeout();
+  // Real-time reactive validation strictly synchronized with inline field errors and footer status
+  const validatedIssues = createMemo<ValidationIssue[]>(() => {
+    return validateWorkspaceFile(activeFile(), files());
+  });
 
   const runValidationNow = () => {
-    validateTimeout.clear();
-    setValidatedIssues(validateWorkspaceFile(activeFile(), files()));
+    // Kept for interface compatibility with InspectorRail
   };
-
-  createEffect(() => {
-    const f = activeFile();
-    const all = files();
-    validateTimeout.schedule(() => {
-      setValidatedIssues(validateWorkspaceFile(f, all));
-    }, 400);
-  });
 
   const issueCount = createMemo(() => ({
     errors: validatedIssues().filter((i) => i.severity === "error").length,
@@ -1087,9 +1077,9 @@ const App: Component = () => {
             <div
               role="status"
               aria-live="polite"
-              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-border-default bg-fg-default text-fg-default shadow-xl flex items-center gap-3 text-xs"
+              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-border-default/40 bg-[#1f2328] dark:bg-[#21262d] text-white shadow-xl flex items-center gap-3 text-xs"
             >
-              <span>{toast().message}</span>
+              <span class="font-medium text-white">{toast().message}</span>
               <button
                 type="button"
                 onClick={handleUndo}
@@ -1102,7 +1092,7 @@ const App: Component = () => {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => setUndoToast(null)}
-                class="min-h-6 min-w-6 inline-flex items-center justify-center text-fg-muted hover:text-white cursor-pointer rounded"
+                class="min-h-6 min-w-6 inline-flex items-center justify-center text-white/70 hover:text-white cursor-pointer rounded"
               >
                 <XIcon size={13} aria-hidden="true" />
               </button>
