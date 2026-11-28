@@ -1,0 +1,1859 @@
+import { createEffect, createMemo, createSignal, For, Index, onCleanup, Show } from "solid-js";
+import SettingsIcon from "lucide-solid/icons/settings";
+import ChevronDownIcon from "lucide-solid/icons/chevron-down";
+import ChevronRightIcon from "lucide-solid/icons/chevron-right";
+import SlidersHorizontalIcon from "lucide-solid/icons/sliders-horizontal";
+import RotateCcwIcon from "lucide-solid/icons/rotate-ccw";
+import PlusIcon from "lucide-solid/icons/plus";
+import XIcon from "lucide-solid/icons/x";
+import CheckIcon from "lucide-solid/icons/check";
+import SearchIcon from "lucide-solid/icons/search";
+import InfoIcon from "lucide-solid/icons/info";
+import CircleCheckIcon from "lucide-solid/icons/circle-check";
+import CircleExclamationIcon from "lucide-solid/icons/circle-exclamation-point";
+import TriangleExclamationIcon from "lucide-solid/icons/triangle-exclamation-point";
+import GripVerticalIcon from "lucide-solid/icons/grip-vertical";
+import Input from "./ui/Input";
+import Textarea from "./ui/Textarea";
+import Select from "./ui/Select";
+import Button from "./ui/Button";
+import Switch from "./ui/Switch";
+import ChipInput from "./ui/ChipInput";
+import MarkdownPreview from "./MarkdownPreview";
+import CreatorCredit from "./CreatorCredit";
+import { BLOCK_CATALOG, BlockTypeIcon } from "./BlockMeta";
+import { COMMON_RENDER_LANGUAGES } from "../utils/validator";
+import { dedupeSlug, nextUid, slugifyId } from "../utils/yamlEngine";
+import type { CanvasMode } from "./CanvasPane";
+import type {
+  BlockType,
+  FormBlock,
+  MarkdownTemplateData,
+  ValidationIssue,
+  WorkspaceFile,
+  YamlTemplateData,
+} from "../types/template";
+
+const PRESET_GITHUB_LABELS: Array<{ name: string; color: string }> = [
+  { name: "bug", color: "#d73a4a" },
+  { name: "enhancement", color: "#0969da" },
+  { name: "documentation", color: "#0075ca" },
+  { name: "triage", color: "#d4a72c" },
+  { name: "needs-triage", color: "#d4a72c" },
+  { name: "security", color: "#8250df" },
+  { name: "good first issue", color: "#7057ff" },
+  { name: "help wanted", color: "#008672" },
+];
+
+const UPLOAD_PRESET_CHIPS = [
+  { label: "Images", exts: [".png", ".jpg", ".gif", ".webp"] },
+  { label: "Logs", exts: [".log", ".txt"] },
+  { label: "Archives", exts: [".zip", ".gz"] },
+];
+
+export type RailTab = "field" | "metadata" | "outline";
+
+interface InspectorRailProps {
+  file: WorkspaceFile;
+  mode: CanvasMode;
+  selectedBlockUid: string | null;
+  issues: ValidationIssue[];
+  railTab: RailTab;
+  onRailTabChange: (tab: RailTab) => void;
+  forceAdvancedSignal: number;
+  forceAssigneesSignal: number;
+  onSelectBlock: (uid: string | null) => void;
+  onJumpToField: (uid: string) => void;
+  onInsertBlock: (type: BlockType) => void;
+  onStartPaletteDrag: (type: BlockType, e: PointerEvent) => void;
+  onMoveBlock: (fromIndex: number, toIndex: number) => void;
+  onFocusIssue: (issue: ValidationIssue) => void;
+  onUpdateYaml: (updater: (prev: YamlTemplateData) => YamlTemplateData) => void;
+  onUpdateMarkdown: (updater: (prev: MarkdownTemplateData) => MarkdownTemplateData) => void;
+  onToggleFormat: (kind: "yaml" | "markdown") => void;
+  onValidationTrigger: () => void;
+  onCloseMobile?: () => void;
+}
+
+export default function InspectorRail(props: InspectorRailProps) {
+  const [advancedOpen, setAdvancedOpen] = createSignal(false);
+  const [triageOpen, setTriageOpen] = createSignal(false);
+  const [labelsOpen, setLabelsOpen] = createSignal(false);
+  const [assigneesOpen, setAssigneesOpen] = createSignal(false);
+  const [labelSearch, setLabelSearch] = createSignal("");
+  const [customLabel, setCustomLabel] = createSignal("");
+  const [mdTab, setMdTab] = createSignal<"write" | "preview">("write");
+  const [validatorOpen, setValidatorOpen] = createSignal(false);
+
+  let labelsBoxRef: HTMLDivElement | undefined;
+  let labelsTriggerRef: HTMLButtonElement | undefined;
+
+  createEffect(() => {
+    if (props.forceAdvancedSignal > 0) setAdvancedOpen(true);
+  });
+  createEffect(() => {
+    if (props.forceAssigneesSignal > 0) setAssigneesOpen(true);
+  });
+
+  // Close Labels popover on outside click
+  createEffect(() => {
+    if (!labelsOpen()) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (labelsBoxRef && !labelsBoxRef.contains(e.target as Node)) {
+        setLabelsOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", onDocDown);
+    onCleanup(() => window.removeEventListener("mousedown", onDocDown));
+  });
+
+  // Outline pointer drag-to-reorder state
+  const [outlineDragFrom, setOutlineDragFrom] = createSignal<number | null>(null);
+  const [outlineDropSlot, setOutlineDropSlot] = createSignal<number | null>(null);
+  const outlineRowRefs = new Map<number, HTMLElement>();
+
+  const startOutlineDrag = (e: PointerEvent, index: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const total = props.file.yaml.body.length;
+    const midpoints: number[] = [];
+    for (let i = 0; i < total; i++) {
+      const el = outlineRowRefs.get(i);
+      if (el) {
+        const rect = el.getBoundingClientRect();
+        midpoints.push(rect.top + rect.height / 2);
+      } else {
+        midpoints.push(Infinity);
+      }
+    }
+    setOutlineDragFrom(index);
+    setOutlineDropSlot(index);
+
+    const onMove = (ev: PointerEvent) => {
+      let nextSlot = total;
+      for (let i = 0; i < midpoints.length; i++) {
+        if (ev.clientY < midpoints[i]) {
+          nextSlot = i;
+          break;
+        }
+      }
+      if (outlineDropSlot() !== nextSlot) {
+        setOutlineDropSlot(nextSlot);
+      }
+    };
+
+    const onUp = () => {
+      const from = outlineDragFrom();
+      const slot = outlineDropSlot();
+      if (from !== null && slot !== null && slot !== from && slot !== from + 1) {
+        const targetIndex = slot > from ? slot - 1 : slot;
+        props.onMoveBlock(from, targetIndex);
+      }
+      setOutlineDragFrom(null);
+      setOutlineDropSlot(null);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  const selectedIndex = createMemo(() => {
+    if (!props.selectedBlockUid || props.file.kind !== "yaml") return -1;
+    return props.file.yaml.body.findIndex((b) => b.uid === props.selectedBlockUid);
+  });
+
+  const selectedBlock = createMemo<FormBlock | null>(() => {
+    const idx = selectedIndex();
+    if (idx < 0 || props.file.kind !== "yaml") return null;
+    return props.file.yaml.body[idx] ?? null;
+  });
+
+  const updateSelectedBlock = (updater: (prev: FormBlock) => FormBlock) => {
+    const idx = selectedIndex();
+    if (idx < 0) return;
+    props.onUpdateYaml((prev) => ({
+      ...prev,
+      body: prev.body.map((b, i) => (i === idx ? updater(b) : b)),
+    }));
+  };
+
+  const handleLabelUpdate = (newLabel: string) => {
+    const idx = selectedIndex();
+    if (idx < 0 || props.file.kind !== "yaml") return;
+    const otherIds = new Set(
+      props.file.yaml.body
+        .filter((_, i) => i !== idx)
+        .filter((b) => b.type !== "markdown" && b.id.trim())
+        .map((b) => b.id.trim().toLowerCase())
+    );
+    updateSelectedBlock((b) => {
+      if (b.idManual || b.type === "markdown") return { ...b, label: newLabel };
+      const base = slugifyId(newLabel, `${b.type}-${idx + 1}`);
+      return { ...b, label: newLabel, id: dedupeSlug(base, otherIds) };
+    });
+  };
+
+  const filteredLabels = createMemo(() => {
+    const q = labelSearch().trim().toLowerCase();
+    const existing =
+      props.file.kind === "yaml" ? props.file.yaml.labels : props.file.markdown.labels;
+    const extra = existing
+      .filter((l) => !PRESET_GITHUB_LABELS.some((p) => p.name.toLowerCase() === l.toLowerCase()))
+      .map((l) => ({ name: l, color: "#59636e" }));
+    const all = [...PRESET_GITHUB_LABELS, ...extra];
+    if (!q) return all;
+    return all.filter((l) => l.name.toLowerCase().includes(q));
+  });
+
+  const toggleLabel = (name: string) => {
+    if (props.file.kind === "yaml") {
+      const has = props.file.yaml.labels.includes(name);
+      props.onUpdateYaml((prev) => ({
+        ...prev,
+        labels: has ? prev.labels.filter((l) => l !== name) : [...prev.labels, name],
+      }));
+    } else if (props.file.kind === "markdown") {
+      const has = props.file.markdown.labels.includes(name);
+      props.onUpdateMarkdown((prev) => ({
+        ...prev,
+        labels: has ? prev.labels.filter((l) => l !== name) : [...prev.labels, name],
+      }));
+    }
+    props.onValidationTrigger();
+  };
+
+  const addCustomLabel = () => {
+    const val = customLabel().trim();
+    if (!val) return;
+    if (props.file.kind === "yaml" && !props.file.yaml.labels.includes(val)) {
+      props.onUpdateYaml((prev) => ({ ...prev, labels: [...prev.labels, val] }));
+    } else if (props.file.kind === "markdown" && !props.file.markdown.labels.includes(val)) {
+      props.onUpdateMarkdown((prev) => ({ ...prev, labels: [...prev.labels, val] }));
+    }
+    setCustomLabel("");
+    props.onValidationTrigger();
+  };
+
+  const dropdownInputRefs: HTMLInputElement[] = [];
+  const checkboxInputRefs: HTMLInputElement[] = [];
+
+  const duplicateDropdownOptionSet = createMemo(() => {
+    const blk = selectedBlock();
+    if (!blk || blk.type !== "dropdown") return new Set<string>();
+    const counts = new Map<string, number>();
+    for (const o of blk.options) {
+      const k = o.trim().toLowerCase();
+      if (k) counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    const dups = new Set<string>();
+    counts.forEach((c, k) => {
+      if (c > 1) dups.add(k);
+    });
+    return dups;
+  });
+
+  const toggleAcceptChip = (exts: string[]) => {
+    const blk = selectedBlock();
+    if (!blk) return;
+    const current = blk.accept
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const allPresent = exts.every((e) => current.includes(e));
+    const next = allPresent
+      ? current.filter((e) => !exts.includes(e))
+      : Array.from(new Set([...current, ...exts]));
+    updateSelectedBlock((b) => ({ ...b, accept: next.join(",") }));
+    props.onValidationTrigger();
+  };
+
+  const activeNameValue = () =>
+    props.file.kind === "yaml" ? props.file.yaml.name : props.file.markdown.name;
+  const activeDescValue = () =>
+    props.file.kind === "yaml" ? props.file.yaml.description : props.file.markdown.about;
+  const nameInvalid = () => activeNameValue().trim().length <= 3;
+  const descInvalid = () => !activeDescValue().trim();
+
+  const errorCount = () => props.issues.filter((i) => i.severity === "error").length;
+  const warningCount = () => props.issues.filter((i) => i.severity === "warning").length;
+
+  let pointerHandled = false;
+
+  return (
+    <aside
+      aria-label="Contextual Inspector"
+      class="w-full md:w-[340px] lg:w-[360px] shrink-0 h-full border-l border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#0d1117] flex flex-col overflow-hidden"
+    >
+      {/* Inspector Header */}
+      <Show
+        when={props.mode !== "test"}
+        fallback={
+          <div class="px-4 py-2.5 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
+            <span class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]">
+              GitHub Issue Sidebar (Preview)
+            </span>
+            <Show when={props.onCloseMobile}>
+              <Button
+                variety="icon"
+                aria-label="Close inspector"
+                onClick={props.onCloseMobile}
+                class="md:hidden"
+              >
+                <XIcon size={15} />
+              </Button>
+            </Show>
+          </div>
+        }
+      >
+        <div class="px-3 py-2 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Inspector sections"
+            class="inline-flex flex-1 p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={props.railTab === "field"}
+              disabled={!selectedBlock()}
+              onClick={() => props.onRailTabChange("field")}
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+                props.railTab === "field"
+                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
+                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+              }`}
+            >
+              Field
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={props.railTab === "metadata"}
+              onClick={() => props.onRailTabChange("metadata")}
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+                props.railTab === "metadata"
+                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
+                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+              }`}
+            >
+              Metadata
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={props.railTab === "outline"}
+              onClick={() => props.onRailTabChange("outline")}
+              class={`flex-1 py-1 px-2 rounded-[4px] text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] ${
+                props.railTab === "outline"
+                  ? "bg-[#ffffff] text-[#1f2328] shadow-2xs dark:bg-[#21262d] dark:text-[#f0f6fc]"
+                  : "text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc]"
+              }`}
+            >
+              Outline
+            </button>
+          </div>
+
+          <Show when={props.onCloseMobile}>
+            <Button
+              variety="icon"
+              aria-label="Close inspector"
+              onClick={props.onCloseMobile}
+              class="md:hidden shrink-0"
+            >
+              <XIcon size={15} />
+            </Button>
+          </Show>
+        </div>
+      </Show>
+
+      {/* Scrollable Inspector Body */}
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* ==================== TEST MODE: LIVE GITHUB ISSUE SIDEBAR ==================== */}
+        <Show when={props.mode === "test"}>
+          <Show
+            when={props.file.kind !== "config"}
+            fallback={
+              <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                Previewing chooser routing configuration.
+              </p>
+            }
+          >
+            <div class="space-y-4 text-xs animate-fade-slide">
+              <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
+                <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Assignees</div>
+                <Show
+                  when={
+                    (props.file.kind === "yaml"
+                      ? props.file.yaml.assignees
+                      : props.file.markdown.assignees
+                    ).length > 0
+                  }
+                  fallback={<div class="text-[#59636e] dark:text-[#8b949e]">No one</div>}
+                >
+                  <div class="flex flex-wrap gap-2">
+                    <For
+                      each={
+                        props.file.kind === "yaml"
+                          ? props.file.yaml.assignees
+                          : props.file.markdown.assignees
+                      }
+                    >
+                      {(user) => (
+                        <span class="inline-flex items-center gap-1.5 font-medium text-[#1f2328] dark:text-[#e6edf3]">
+                          <span class="h-4 w-4 rounded-full bg-[#d1d9e0] dark:bg-[#30363d] inline-flex items-center justify-center text-[9px] font-bold uppercase">
+                            {user.replace(/^@/, "").slice(0, 1)}
+                          </span>
+                          <span>@{user.replace(/^@/, "")}</span>
+                        </span>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+              </div>
+
+              <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
+                <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Labels</div>
+                <Show
+                  when={
+                    (props.file.kind === "yaml"
+                      ? props.file.yaml.labels
+                      : props.file.markdown.labels
+                    ).length > 0
+                  }
+                  fallback={<div class="text-[#59636e] dark:text-[#8b949e]">None yet</div>}
+                >
+                  <div class="flex flex-wrap gap-1.5">
+                    <For
+                      each={
+                        props.file.kind === "yaml"
+                          ? props.file.yaml.labels
+                          : props.file.markdown.labels
+                      }
+                    >
+                      {(lbl) => (
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ddf4ff] text-[#0969da] border border-[#54aeff]/40 dark:bg-[#388bfd]/15 dark:text-[#79c0ff] dark:border-[#388bfd]/40">
+                          {lbl}
+                        </span>
+                      )}
+                    </For>
+                  </div>
+                </Show>
+              </div>
+
+              <Show when={props.file.kind === "yaml"}>
+                <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
+                  <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Type</div>
+                  <div class="text-[#1f2328] dark:text-[#e6edf3]">
+                    {props.file.yaml.type || (
+                      <span class="text-[#59636e] dark:text-[#8b949e]">None</span>
+                    )}
+                  </div>
+                </div>
+
+                <div class="pb-3 border-b border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
+                  <div class="font-semibold text-[#59636e] dark:text-[#8b949e]">Projects</div>
+                  <Show
+                    when={props.file.yaml.projects.length > 0}
+                    fallback={<div class="text-[#59636e] dark:text-[#8b949e]">None yet</div>}
+                  >
+                    <div class="flex flex-col gap-1">
+                      <For each={props.file.yaml.projects}>
+                        {(proj) => (
+                          <span class="font-mono text-[11px] text-[#1f2328] dark:text-[#e6edf3]">
+                            {proj}
+                          </span>
+                        )}
+                      </For>
+                    </div>
+                  </Show>
+                </div>
+              </Show>
+            </div>
+          </Show>
+        </Show>
+
+        {/* ==================== EDIT / YAML / CHOOSER RAIL TABS ==================== */}
+        <Show when={props.mode !== "test"}>
+          {/* TAB 1: FIELD INSPECTOR */}
+          <Show when={props.railTab === "field" && selectedBlock()}>
+            {(blk) => (
+              <div class="space-y-3.5 animate-fade-slide">
+                <div class="flex items-center justify-between">
+                  <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono font-medium bg-[#eaeef2] text-[#1f2328] dark:bg-[#21262d] dark:text-[#e6edf3]">
+                    <BlockTypeIcon type={blk().type} size={11} />
+                    <span>{blk().type}</span>
+                  </span>
+                  <Show when={blk().id}>
+                    <span class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e]">
+                      #{blk().id}
+                    </span>
+                  </Show>
+                </div>
+
+                {/* Markdown Block Inspector */}
+                <Show
+                  when={blk().type !== "markdown"}
+                  fallback={
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <label
+                          for={`block-value-${blk().uid}`}
+                          class="text-xs font-semibold text-[#1f2328] dark:text-[#f0f6fc]"
+                        >
+                          Markdown Notice <span class="text-[#cf222e]">*</span>
+                        </label>
+                        <div class="inline-flex p-0.5 rounded bg-[#eaeef2] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d] text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setMdTab("write")}
+                            class={`px-2 py-0.5 rounded cursor-pointer ${
+                              mdTab() === "write"
+                                ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
+                                : "text-[#59636e] dark:text-[#9198a1]"
+                            }`}
+                          >
+                            Write
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMdTab("preview")}
+                            class={`px-2 py-0.5 rounded cursor-pointer ${
+                              mdTab() === "preview"
+                                ? "bg-white dark:bg-[#21262d] font-medium text-[#1f2328] dark:text-[#f0f6fc]"
+                                : "text-[#59636e] dark:text-[#9198a1]"
+                            }`}
+                          >
+                            Preview
+                          </button>
+                        </div>
+                      </div>
+
+                      <Show
+                        when={mdTab() === "write"}
+                        fallback={
+                          <div class="p-3 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa]/50 dark:bg-[#161b22]/50 min-h-[140px]">
+                            <MarkdownPreview content={blk().value} />
+                          </div>
+                        }
+                      >
+                        <Textarea
+                          id={`block-value-${blk().uid}`}
+                          rows={7}
+                          value={blk().value}
+                          invalid={!blk().value.trim()}
+                          placeholder="### Instructions&#10;Write markdown notices or links..."
+                          onBlur={() => props.onValidationTrigger()}
+                          onInput={(e) => {
+                            const val = e.currentTarget.value;
+                            updateSelectedBlock((b) => ({ ...b, value: val }));
+                          }}
+                        />
+                      </Show>
+
+                      <p class="text-[11px] text-[#59636e] dark:text-[#8b949e] leading-relaxed">
+                        Heading <code class="font-mono">#</code> lines are automatically escaped in
+                        YAML, and <code class="font-mono">id</code> is omitted per GitHub’s schema.
+                      </p>
+                    </div>
+                  }
+                >
+                  {/* Primary Controls */}
+                  <div class="space-y-1">
+                    <label
+                      for={`block-label-${blk().uid}`}
+                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                    >
+                      Label <span class="text-[#cf222e]">*</span>
+                    </label>
+                    <Input
+                      id={`block-label-${blk().uid}`}
+                      value={blk().label}
+                      invalid={!blk().label.trim()}
+                      placeholder="Field label"
+                      onBlur={() => props.onValidationTrigger()}
+                      onInput={(e) => handleLabelUpdate(e.currentTarget.value)}
+                    />
+                    <Show when={!blk().label.trim()}>
+                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                        Required: GitHub ignores fields without a label.
+                      </p>
+                    </Show>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label
+                      for={`block-desc-${blk().uid}`}
+                      class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]"
+                    >
+                      Description
+                    </label>
+                    <Input
+                      id={`block-desc-${blk().uid}`}
+                      value={blk().description}
+                      placeholder="Helper text shown under the label"
+                      onBlur={() => props.onValidationTrigger()}
+                      onInput={(e) => {
+                        const val = e.currentTarget.value;
+                        updateSelectedBlock((b) => ({ ...b, description: val }));
+                      }}
+                    />
+                  </div>
+
+                  <Show when={blk().type === "input" || blk().type === "textarea"}>
+                    <div class="space-y-1">
+                      <label
+                        for={`block-ph-${blk().uid}`}
+                        class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]"
+                      >
+                        Placeholder
+                      </label>
+                      <Show
+                        when={blk().type === "textarea"}
+                        fallback={
+                          <Input
+                            id={`block-ph-${blk().uid}`}
+                            value={blk().placeholder}
+                            placeholder="Ghost hint text"
+                            onInput={(e) => {
+                              const val = e.currentTarget.value;
+                              updateSelectedBlock((b) => ({ ...b, placeholder: val }));
+                            }}
+                          />
+                        }
+                      >
+                        <Textarea
+                          id={`block-ph-${blk().uid}`}
+                          rows={2}
+                          value={blk().placeholder}
+                          placeholder="Ghost hint text"
+                          onInput={(e) => {
+                            const val = e.currentTarget.value;
+                            updateSelectedBlock((b) => ({ ...b, placeholder: val }));
+                          }}
+                        />
+                      </Show>
+                    </div>
+                  </Show>
+
+                  {/* Dropdown Options List */}
+                  <Show when={blk().type === "dropdown"}>
+                    <div id={`block-options-${blk().uid}`} class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
+                          Options <span class="text-[#cf222e]">*</span>
+                        </span>
+                        <span class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                          Enter adds next
+                        </span>
+                      </div>
+                      <div class="space-y-1.5">
+                        <Index each={blk().options}>
+                          {(opt, optIdx) => {
+                            const isDup = () =>
+                              opt().trim().length > 0 &&
+                              duplicateDropdownOptionSet().has(opt().trim().toLowerCase());
+                            return (
+                              <div class="flex items-center gap-1.5">
+                                <span class="text-[11px] font-mono text-[#59636e] dark:text-[#8b949e] w-4 text-right tabular-nums">
+                                  {optIdx + 1}.
+                                </span>
+                                <Input
+                                  ref={(el) => (dropdownInputRefs[optIdx] = el)}
+                                  value={opt()}
+                                  invalid={isDup()}
+                                  aria-label={`Option ${optIdx + 1}`}
+                                  placeholder="Option label"
+                                  onBlur={() => props.onValidationTrigger()}
+                                  onInput={(e) => {
+                                    const val = e.currentTarget.value;
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      options: b.options.map((o, i) => (i === optIdx ? val : o)),
+                                    }));
+                                  }}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") {
+                                      e.preventDefault();
+                                      const insertAt = optIdx + 1;
+                                      updateSelectedBlock((b) => {
+                                        const next = [...b.options];
+                                        next.splice(insertAt, 0, "");
+                                        return { ...b, options: next };
+                                      });
+                                      requestAnimationFrame(() =>
+                                        dropdownInputRefs[insertAt]?.focus()
+                                      );
+                                    } else if (
+                                      e.key === "Backspace" &&
+                                      !opt() &&
+                                      blk().options.length > 1
+                                    ) {
+                                      e.preventDefault();
+                                      const prevIdx = Math.max(0, optIdx - 1);
+                                      updateSelectedBlock((b) => ({
+                                        ...b,
+                                        options: b.options.filter((_, i) => i !== optIdx),
+                                      }));
+                                      requestAnimationFrame(() =>
+                                        dropdownInputRefs[prevIdx]?.focus()
+                                      );
+                                    }
+                                  }}
+                                />
+                                <Button
+                                  variety="icon"
+                                  aria-label={`Remove option ${optIdx + 1}`}
+                                  onClick={() => {
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      options: b.options.filter((_, i) => i !== optIdx),
+                                      defaultIndex:
+                                        b.defaultIndex === optIdx
+                                          ? null
+                                          : b.defaultIndex !== null && b.defaultIndex > optIdx
+                                            ? b.defaultIndex - 1
+                                            : b.defaultIndex,
+                                    }));
+                                    props.onValidationTrigger();
+                                  }}
+                                >
+                                  <XIcon size={13} />
+                                </Button>
+                              </div>
+                            );
+                          }}
+                        </Index>
+                      </div>
+                      <Show when={duplicateDropdownOptionSet().size > 0}>
+                        <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                          Duplicate option values detected — GitHub rejects duplicate dropdown
+                          options.
+                        </p>
+                      </Show>
+                      <Button
+                        variety="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const nextIdx = blk().options.length;
+                          updateSelectedBlock((b) => ({
+                            ...b,
+                            options: [...b.options, ""],
+                          }));
+                          requestAnimationFrame(() => dropdownInputRefs[nextIdx]?.focus());
+                        }}
+                      >
+                        <PlusIcon size={12} />
+                        Add option
+                      </Button>
+                    </div>
+                  </Show>
+
+                  {/* Checkboxes Rows */}
+                  <Show when={blk().type === "checkboxes"}>
+                    <div id={`block-options-${blk().uid}`} class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
+                          Checkbox Rows <span class="text-[#cf222e]">*</span>
+                        </span>
+                        <span class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                          Validated per item
+                        </span>
+                      </div>
+                      <div class="space-y-1.5">
+                        <Index each={blk().checkboxOptions}>
+                          {(opt, optIdx) => (
+                            <div class="flex items-center gap-1.5">
+                              <Input
+                                ref={(el) => (checkboxInputRefs[optIdx] = el)}
+                                value={opt().label}
+                                aria-label={`Checkbox row ${optIdx + 1}`}
+                                placeholder="Markdown supported (e.g. [CoC](url))"
+                                onBlur={() => props.onValidationTrigger()}
+                                onInput={(e) => {
+                                  const val = e.currentTarget.value;
+                                  updateSelectedBlock((b) => ({
+                                    ...b,
+                                    checkboxOptions: b.checkboxOptions.map((c, i) =>
+                                      i === optIdx ? { ...c, label: val } : c
+                                    ),
+                                  }));
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    e.preventDefault();
+                                    const insertAt = optIdx + 1;
+                                    updateSelectedBlock((b) => {
+                                      const next = [...b.checkboxOptions];
+                                      next.splice(insertAt, 0, {
+                                        id: nextUid("chk"),
+                                        label: "",
+                                        required: false,
+                                      });
+                                      return { ...b, checkboxOptions: next };
+                                    });
+                                    requestAnimationFrame(() =>
+                                      checkboxInputRefs[insertAt]?.focus()
+                                    );
+                                  } else if (
+                                    e.key === "Backspace" &&
+                                    !opt().label &&
+                                    blk().checkboxOptions.length > 1
+                                  ) {
+                                    e.preventDefault();
+                                    const prevIdx = Math.max(0, optIdx - 1);
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      checkboxOptions: b.checkboxOptions.filter(
+                                        (_, i) => i !== optIdx
+                                      ),
+                                    }));
+                                    requestAnimationFrame(() =>
+                                      checkboxInputRefs[prevIdx]?.focus()
+                                    );
+                                  }
+                                }}
+                              />
+                              <label
+                                title="Required checkbox"
+                                class="flex items-center gap-1 text-[11px] text-[#59636e] dark:text-[#9198a1] shrink-0 cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={opt().required}
+                                  onChange={(e) => {
+                                    const checked = e.currentTarget.checked;
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      checkboxOptions: b.checkboxOptions.map((c, i) =>
+                                        i === optIdx ? { ...c, required: checked } : c
+                                      ),
+                                    }));
+                                  }}
+                                  class="rounded border-[#d1d9e0] accent-[#1f883d]"
+                                />
+                                <span>Req</span>
+                              </label>
+                              <Button
+                                variety="icon"
+                                aria-label={`Remove checkbox row ${optIdx + 1}`}
+                                onClick={() =>
+                                  updateSelectedBlock((b) => ({
+                                    ...b,
+                                    checkboxOptions: b.checkboxOptions.filter(
+                                      (_, i) => i !== optIdx
+                                    ),
+                                  }))
+                                }
+                              >
+                                <XIcon size={13} />
+                              </Button>
+                            </div>
+                          )}
+                        </Index>
+                      </div>
+                      <Button
+                        variety="ghost"
+                        size="sm"
+                        onClick={() => {
+                          const nextIdx = blk().checkboxOptions.length;
+                          updateSelectedBlock((b) => ({
+                            ...b,
+                            checkboxOptions: [
+                              ...b.checkboxOptions,
+                              { id: nextUid("chk"), label: "", required: false },
+                            ],
+                          }));
+                          requestAnimationFrame(() => checkboxInputRefs[nextIdx]?.focus());
+                        }}
+                      >
+                        <PlusIcon size={12} />
+                        Add row
+                      </Button>
+                    </div>
+                  </Show>
+
+                  {/* Upload Accepted Extensions */}
+                  <Show when={blk().type === "upload"}>
+                    <div class="space-y-2">
+                      <label
+                        for={`block-accept-${blk().uid}`}
+                        class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] block"
+                      >
+                        Accepted Extensions (<code class="font-mono">accept</code>)
+                      </label>
+                      <Input
+                        id={`block-accept-${blk().uid}`}
+                        mono
+                        value={blk().accept}
+                        placeholder=".png,.jpg,.gif,.log,.txt,.zip"
+                        onBlur={() => props.onValidationTrigger()}
+                        onInput={(e) => {
+                          const val = e.currentTarget.value;
+                          updateSelectedBlock((b) => ({ ...b, accept: val }));
+                        }}
+                      />
+                      <div class="flex flex-wrap gap-1.5">
+                        <For each={UPLOAD_PRESET_CHIPS}>
+                          {(chip) => {
+                            const active = () => {
+                              const cur = blk()
+                                .accept.split(",")
+                                .map((s) => s.trim().toLowerCase());
+                              return chip.exts.every((e) => cur.includes(e));
+                            };
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => toggleAcceptChip(chip.exts)}
+                                class={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors cursor-pointer ${
+                                  active()
+                                    ? "bg-[#ddf4ff] text-[#0969da] border-[#54aeff] dark:bg-[#388bfd]/20 dark:text-[#79c0ff] dark:border-[#388bfd]/50"
+                                    : "bg-[#f6f8fa] text-[#59636e] border-[#d1d9e0] dark:bg-[#161b22] dark:text-[#8b949e] dark:border-[#30363d]"
+                                }`}
+                              >
+                                {chip.label} ({chip.exts.join(",")})
+                              </button>
+                            );
+                          }}
+                        </For>
+                      </div>
+                    </div>
+                  </Show>
+
+                  {/* Required Toggle */}
+                  <Show when={blk().type !== "checkboxes"}>
+                    <div class="flex items-center justify-between pt-1">
+                      <span class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]">
+                        Required field
+                      </span>
+                      <Switch
+                        id={`block-req-${blk().uid}`}
+                        label="Required field"
+                        checked={blk().required}
+                        onChange={(checked) =>
+                          updateSelectedBlock((b) => ({ ...b, required: checked }))
+                        }
+                      />
+                    </div>
+                  </Show>
+
+                  {/* Collapsed Advanced Drawer */}
+                  <div class="pt-2 border-t border-[#eaeef2] dark:border-[#21262d]">
+                    <button
+                      type="button"
+                      aria-expanded={advancedOpen()}
+                      aria-controls={`advanced-panel-${blk().uid}`}
+                      onClick={() => setAdvancedOpen(!advancedOpen())}
+                      class="w-full flex items-center justify-between py-1 text-xs font-medium text-[#59636e] hover:text-[#1f2328] dark:text-[#9198a1] dark:hover:text-[#f0f6fc] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                    >
+                      <span class="inline-flex items-center gap-1.5">
+                        <SlidersHorizontalIcon size={12} />
+                        <span>Advanced</span>
+                      </span>
+                      <ChevronDownIcon
+                        size={13}
+                        class={`transition-transform duration-150 ${
+                          advancedOpen() ? "rotate-0" : "-rotate-90"
+                        }`}
+                      />
+                    </button>
+
+                    <div
+                      id={`advanced-panel-${blk().uid}`}
+                      class="gitg-collapse"
+                      data-open={advancedOpen()}
+                    >
+                      <div class="gitg-collapse-inner">
+                        <div class="mt-2.5 p-3 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#eaeef2] dark:border-[#21262d] space-y-3">
+                          <div class="space-y-1">
+                            <div class="flex items-center justify-between">
+                              <label
+                                for={`block-id-${blk().uid}`}
+                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                              >
+                                Field ID (<code class="font-mono">id</code> — URL prefill key)
+                              </label>
+                              <Show when={blk().idManual}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const idx = selectedIndex();
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      idManual: false,
+                                      id: slugifyId(b.label, `${b.type}-${idx + 1}`),
+                                    }));
+                                  }}
+                                  class="inline-flex items-center gap-1 text-[10px] text-[#0969da] dark:text-[#58a6ff] hover:underline cursor-pointer"
+                                >
+                                  <RotateCcwIcon size={9} />
+                                  Auto
+                                </button>
+                              </Show>
+                            </div>
+                            <Input
+                              id={`block-id-${blk().uid}`}
+                              mono
+                              value={blk().id}
+                              onBlur={() => props.onValidationTrigger()}
+                              onInput={(e) => {
+                                const val = e.currentTarget.value;
+                                updateSelectedBlock((b) => ({ ...b, id: val, idManual: true }));
+                              }}
+                            />
+                          </div>
+
+                          <Show when={blk().type === "input"}>
+                            <div class="space-y-1">
+                              <label
+                                for={`block-minlen-${blk().uid}`}
+                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                              >
+                                Minimum Characters (<code class="font-mono">min_length</code>)
+                              </label>
+                              <Input
+                                id={`block-minlen-${blk().uid}`}
+                                type="number"
+                                min={1}
+                                mono
+                                value={blk().minLength === null ? "" : String(blk().minLength)}
+                                placeholder="e.g., 20"
+                                onBlur={() => props.onValidationTrigger()}
+                                onInput={(e) => {
+                                  const raw = e.currentTarget.value.trim();
+                                  const num = raw === "" ? null : Number.parseInt(raw, 10);
+                                  updateSelectedBlock((b) => ({
+                                    ...b,
+                                    minLength: Number.isFinite(num) ? num : null,
+                                  }));
+                                }}
+                              />
+                            </div>
+                          </Show>
+
+                          <Show when={blk().type === "textarea"}>
+                            <div class="space-y-1">
+                              <label
+                                for={`block-render-${blk().uid}`}
+                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                              >
+                                Code Formatting (<code class="font-mono">render</code>)
+                              </label>
+                              <Select
+                                id={`block-render-${blk().uid}`}
+                                value={blk().render}
+                                class="w-full font-mono text-xs"
+                                onChange={(e) => {
+                                  const val = e.currentTarget.value;
+                                  updateSelectedBlock((b) => ({ ...b, render: val }));
+                                }}
+                              >
+                                <For each={COMMON_RENDER_LANGUAGES}>
+                                  {(lang) => (
+                                    <option value={lang}>{lang || "None (Markdown)"}</option>
+                                  )}
+                                </For>
+                              </Select>
+                            </div>
+                          </Show>
+
+                          <Show when={blk().type === "input" || blk().type === "textarea"}>
+                            <div class="space-y-1">
+                              <label
+                                for={`block-defval-${blk().uid}`}
+                                class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                              >
+                                Pre-filled Starter Text (<code class="font-mono">value</code>)
+                              </label>
+                              <Show
+                                when={blk().type === "textarea"}
+                                fallback={
+                                  <Input
+                                    id={`block-defval-${blk().uid}`}
+                                    value={blk().value}
+                                    placeholder="Optional pre-filled text"
+                                    onInput={(e) => {
+                                      const val = e.currentTarget.value;
+                                      updateSelectedBlock((b) => ({ ...b, value: val }));
+                                    }}
+                                  />
+                                }
+                              >
+                                <Textarea
+                                  id={`block-defval-${blk().uid}`}
+                                  rows={3}
+                                  mono
+                                  value={blk().value}
+                                  placeholder="- OS:&#10;- Node:"
+                                  onInput={(e) => {
+                                    const val = e.currentTarget.value;
+                                    updateSelectedBlock((b) => ({ ...b, value: val }));
+                                  }}
+                                />
+                              </Show>
+                            </div>
+                          </Show>
+
+                          <Show when={blk().type === "dropdown"}>
+                            <div class="space-y-2.5">
+                              <div class="space-y-1">
+                                <label
+                                  for={`block-default-${blk().uid}`}
+                                  class="text-[11px] font-medium text-[#59636e] dark:text-[#9198a1]"
+                                >
+                                  Pre-selected Default Option (<code class="font-mono">default</code>)
+                                </label>
+                                <Select
+                                  id={`block-default-${blk().uid}`}
+                                  disabled={blk().multiple}
+                                  value={blk().defaultIndex === null ? "" : String(blk().defaultIndex)}
+                                  class="w-full text-xs"
+                                  onChange={(e) => {
+                                    const raw = e.currentTarget.value;
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      defaultIndex: raw === "" ? null : Number(raw),
+                                    }));
+                                    props.onValidationTrigger();
+                                  }}
+                                >
+                                  <option value="">None (implicit option)</option>
+                                  <For each={blk().options}>
+                                    {(opt, i) => (
+                                      <option value={String(i())}>
+                                        {opt || `Option ${i() + 1}`} (index {i()})
+                                      </option>
+                                    )}
+                                  </For>
+                                </Select>
+                              </div>
+
+                              <div class="flex items-center justify-between">
+                                <span class="text-[11.5px] text-[#59636e] dark:text-[#9198a1]">
+                                  Allow multiple (<code class="font-mono">multiple: true</code>)
+                                </span>
+                                <Switch
+                                  id={`block-multiple-${blk().uid}`}
+                                  label="Allow multiple selections"
+                                  checked={blk().multiple}
+                                  onChange={(checked) => {
+                                    updateSelectedBlock((b) => ({
+                                      ...b,
+                                      multiple: checked,
+                                      defaultIndex: checked ? null : b.defaultIndex,
+                                    }));
+                                    props.onValidationTrigger();
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          </Show>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </Show>
+              </div>
+            )}
+          </Show>
+
+          {/* TAB 2: TEMPLATE METADATA */}
+          <Show when={props.railTab === "metadata"}>
+            <Show
+              when={props.file.kind !== "config"}
+              fallback={
+                <div class="text-xs text-[#59636e] dark:text-[#8b949e] space-y-2">
+                  <p>
+                    Configure <code class="font-mono">config.yml</code> directly in the center
+                    canvas, or switch to <strong>Chooser</strong> view to test the contributor
+                    routing experience.
+                  </p>
+                </div>
+              }
+            >
+              <div class="space-y-4 animate-fade-slide">
+                {/* Format Switcher accessible at all viewport widths */}
+                <div class="flex items-center justify-between p-2 rounded-md bg-[#f6f8fa] dark:bg-[#161b22] border border-[#d1d9e0] dark:border-[#30363d]">
+                  <span class="text-xs font-medium text-[#59636e] dark:text-[#9198a1]">Format</span>
+                  <div class="inline-flex p-0.5 rounded bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]">
+                    <button
+                      type="button"
+                      onClick={() => props.onToggleFormat("yaml")}
+                      class={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                        props.file.kind === "yaml"
+                          ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
+                          : "text-[#59636e] dark:text-[#8b949e]"
+                      }`}
+                    >
+                      YAML Form
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => props.onToggleFormat("markdown")}
+                      class={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors ${
+                        props.file.kind === "markdown"
+                          ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
+                          : "text-[#59636e] dark:text-[#8b949e]"
+                      }`}
+                    >
+                      Markdown
+                    </button>
+                  </div>
+                </div>
+
+                {/* Compact Core Metadata Inputs */}
+                <div class="space-y-2.5">
+                  <div class="space-y-1">
+                    <label
+                      for="field-meta-name"
+                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                    >
+                      <span>
+                        Template Name <span class="text-[#cf222e]">*</span>
+                      </span>
+                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                        name
+                      </span>
+                    </label>
+                    <Input
+                      id="field-meta-name"
+                      value={activeNameValue()}
+                      invalid={nameInvalid()}
+                      placeholder="Bug Report"
+                      onBlur={() => props.onValidationTrigger()}
+                      onInput={(e) => {
+                        const val = e.currentTarget.value;
+                        if (props.file.kind === "yaml") {
+                          props.onUpdateYaml((p) => ({ ...p, name: val }));
+                        } else {
+                          props.onUpdateMarkdown((p) => ({ ...p, name: val }));
+                        }
+                      }}
+                    />
+                    <Show when={nameInvalid()}>
+                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                        Must be at least 4 characters and unique in the folder.
+                      </p>
+                    </Show>
+                  </div>
+
+                  <div class="space-y-1">
+                    <label
+                      for="field-meta-title"
+                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                    >
+                      <span>Title Prefix</span>
+                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                        title
+                      </span>
+                    </label>
+                    <Input
+                      id="field-meta-title"
+                      value={
+                        props.file.kind === "yaml"
+                          ? props.file.yaml.title
+                          : props.file.markdown.title
+                      }
+                      placeholder="[Bug]: "
+                      onInput={(e) => {
+                        const val = e.currentTarget.value;
+                        if (props.file.kind === "yaml") {
+                          props.onUpdateYaml((p) => ({ ...p, title: val }));
+                        } else {
+                          props.onUpdateMarkdown((p) => ({ ...p, title: val }));
+                        }
+                      }}
+                    />
+                  </div>
+
+                  <div class="space-y-1">
+                    <label
+                      for="field-meta-description"
+                      class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3] flex items-center justify-between"
+                    >
+                      <span>
+                        Chooser Description <span class="text-[#cf222e]">*</span>
+                      </span>
+                      <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                        {props.file.kind === "yaml" ? "description" : "about"}
+                      </span>
+                    </label>
+                    <Input
+                      id="field-meta-description"
+                      value={activeDescValue()}
+                      invalid={descInvalid()}
+                      placeholder="Shown on /issues/new/choose"
+                      onBlur={() => props.onValidationTrigger()}
+                      onInput={(e) => {
+                        const val = e.currentTarget.value;
+                        if (props.file.kind === "yaml") {
+                          props.onUpdateYaml((p) => ({ ...p, description: val }));
+                        } else {
+                          props.onUpdateMarkdown((p) => ({ ...p, about: val }));
+                        }
+                      }}
+                    />
+                    <Show when={descInvalid()}>
+                      <p class="text-[11px] text-[#cf222e] dark:text-[#ff7b72]">
+                        Required: GitHub rejects templates without a description.
+                      </p>
+                    </Show>
+                  </div>
+                </div>
+
+                {/* GitHub Triage Rows */}
+                <div class="divide-y divide-[#eaeef2] dark:divide-[#21262d] border-t border-[#eaeef2] dark:border-[#21262d]">
+                  {/* Labels Gear Popover */}
+                  <div ref={labelsBoxRef} class="py-3 space-y-2 relative">
+                    <button
+                      ref={labelsTriggerRef}
+                      type="button"
+                      aria-expanded={labelsOpen()}
+                      aria-controls="labels-popover-panel"
+                      onClick={() => {
+                        setLabelsOpen(!labelsOpen());
+                        setAssigneesOpen(false);
+                      }}
+                      class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#0969da] dark:text-[#8b949e] dark:hover:text-[#58a6ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                    >
+                      <span>Labels</span>
+                      <SettingsIcon size={13} />
+                    </button>
+
+                    <Show when={labelsOpen()}>
+                      <div
+                        id="labels-popover-panel"
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.stopPropagation();
+                            setLabelsOpen(false);
+                            labelsTriggerRef?.focus();
+                          }
+                        }}
+                        class="animate-popover-up rounded-lg border border-[#d1d9e0] dark:border-[#30363d] bg-[#ffffff] dark:bg-[#161b22] shadow-lg p-2 space-y-2"
+                      >
+                        <div class="relative">
+                          <SearchIcon
+                            size={12}
+                            class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#59636e] dark:text-[#8b949e]"
+                          />
+                          <Input
+                            autofocus
+                            aria-label="Filter preset labels"
+                            class="pl-7 h-7 text-xs"
+                            placeholder="Filter labels"
+                            value={labelSearch()}
+                            onInput={(e) => setLabelSearch(e.currentTarget.value)}
+                          />
+                        </div>
+                        <div class="max-h-36 overflow-y-auto space-y-0.5">
+                          <For each={filteredLabels()}>
+                            {(lbl) => {
+                              const selected = () =>
+                                (props.file.kind === "yaml"
+                                  ? props.file.yaml.labels
+                                  : props.file.markdown.labels
+                                ).includes(lbl.name);
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleLabel(lbl.name)}
+                                  class="w-full px-2 py-1 rounded flex items-center justify-between text-xs hover:bg-[#f6f8fa] dark:hover:bg-[#21262d] cursor-pointer"
+                                >
+                                  <span class="flex items-center gap-2">
+                                    <span
+                                      class="h-2.5 w-2.5 rounded-full shrink-0"
+                                      style={{ "background-color": lbl.color }}
+                                    />
+                                    <span class="text-[#1f2328] dark:text-[#e6edf3]">
+                                      {lbl.name}
+                                    </span>
+                                  </span>
+                                  <Show when={selected()}>
+                                    <CheckIcon
+                                      size={12}
+                                      class="text-[#0969da] dark:text-[#58a6ff]"
+                                    />
+                                  </Show>
+                                </button>
+                              );
+                            }}
+                          </For>
+                        </div>
+                        <div class="pt-1.5 border-t border-[#eaeef2] dark:border-[#21262d] flex gap-1.5">
+                          <Input
+                            aria-label="Custom label name"
+                            class="h-7 text-xs"
+                            placeholder="Add custom label..."
+                            value={customLabel()}
+                            onInput={(e) => setCustomLabel(e.currentTarget.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                addCustomLabel();
+                              }
+                            }}
+                          />
+                          <Button variety="secondary" size="sm" onClick={addCustomLabel}>
+                            Add
+                          </Button>
+                        </div>
+                      </div>
+                    </Show>
+
+                    <div class="flex flex-wrap gap-1">
+                      <Show
+                        when={
+                          (props.file.kind === "yaml"
+                            ? props.file.yaml.labels
+                            : props.file.markdown.labels
+                          ).length > 0
+                        }
+                        fallback={
+                          <span class="text-xs text-[#59636e] dark:text-[#8b949e]">None yet</span>
+                        }
+                      >
+                        <For
+                          each={
+                            props.file.kind === "yaml"
+                              ? props.file.yaml.labels
+                              : props.file.markdown.labels
+                          }
+                        >
+                          {(lbl) => (
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-[#ddf4ff] text-[#0969da] border border-[#54aeff]/40 dark:bg-[#388bfd]/15 dark:text-[#79c0ff] dark:border-[#388bfd]/40">
+                              <span>{lbl}</span>
+                              <button
+                                type="button"
+                                aria-label={`Remove label ${lbl}`}
+                                onClick={() => toggleLabel(lbl)}
+                                class="hover:opacity-75 cursor-pointer p-0.5 -mr-0.5 rounded-full"
+                              >
+                                <XIcon size={10} />
+                              </button>
+                            </span>
+                          )}
+                        </For>
+                      </Show>
+                    </div>
+                    <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                      GitHub silently drops labels that don’t already exist in the repository.
+                    </p>
+                  </div>
+
+                  {/* Assignees Gear Row */}
+                  <div class="py-3 space-y-2">
+                    <button
+                      type="button"
+                      aria-expanded={assigneesOpen()}
+                      aria-controls="assignees-panel"
+                      onClick={() => {
+                        setAssigneesOpen(!assigneesOpen());
+                        setLabelsOpen(false);
+                      }}
+                      class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#0969da] dark:text-[#8b949e] dark:hover:text-[#58a6ff] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                    >
+                      <span>Assignees</span>
+                      <SettingsIcon size={13} />
+                    </button>
+
+                    <Show when={assigneesOpen()}>
+                      <div id="assignees-panel" class="animate-fade-slide space-y-1">
+                        <ChipInput
+                          id="field-meta-assignees"
+                          values={
+                            props.file.kind === "yaml"
+                              ? props.file.yaml.assignees
+                              : props.file.markdown.assignees
+                          }
+                          variant="user"
+                          prefix="@"
+                          placeholder="octocat, hubot"
+                          onChange={(assignees) => {
+                            if (props.file.kind === "yaml") {
+                              props.onUpdateYaml((p) => ({ ...p, assignees }));
+                            } else {
+                              props.onUpdateMarkdown((p) => ({ ...p, assignees }));
+                            }
+                            props.onValidationTrigger();
+                          }}
+                        />
+                        <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e]">
+                          Usernames only (GitHub ignores <code class="font-mono">@org/team</code>{" "}
+                          slugs).
+                        </p>
+                      </div>
+                    </Show>
+
+                    <Show when={!assigneesOpen()}>
+                      <div class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                        {(props.file.kind === "yaml"
+                          ? props.file.yaml.assignees
+                          : props.file.markdown.assignees
+                        ).length > 0
+                          ? (props.file.kind === "yaml"
+                              ? props.file.yaml.assignees
+                              : props.file.markdown.assignees
+                            )
+                              .map((u) => `@${u.replace(/^@/, "")}`)
+                              .join(", ")
+                          : "No one"}
+                      </div>
+                    </Show>
+                  </div>
+
+                  {/* Collapsible Triage & Automation Group (Issue Type + Projects) */}
+                  <Show when={props.file.kind === "yaml"}>
+                    <div class="py-3">
+                      <button
+                        type="button"
+                        aria-expanded={triageOpen()}
+                        aria-controls="triage-automation-panel"
+                        onClick={() => setTriageOpen(!triageOpen())}
+                        class="w-full flex items-center justify-between text-xs font-semibold text-[#59636e] hover:text-[#1f2328] dark:text-[#8b949e] dark:hover:text-[#f0f6fc] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                      >
+                        <span>Type & Projects</span>
+                        <ChevronDownIcon
+                          size={13}
+                          class={`transition-transform duration-150 ${
+                            triageOpen() ? "rotate-0" : "-rotate-90"
+                          }`}
+                        />
+                      </button>
+
+                      <div
+                        id="triage-automation-panel"
+                        class="gitg-collapse"
+                        data-open={triageOpen()}
+                      >
+                        <div class="gitg-collapse-inner space-y-3 pt-2.5">
+                          <div class="space-y-1">
+                            <div class="flex items-center justify-between">
+                              <label
+                                for="field-meta-type"
+                                class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                              >
+                                Issue Type
+                              </label>
+                              <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                                type
+                              </span>
+                            </div>
+                            <Input
+                              id="field-meta-type"
+                              value={props.file.yaml.type}
+                              placeholder="e.g., Bug, Feature, Task"
+                              onInput={(e) => {
+                                const val = e.currentTarget.value;
+                                props.onUpdateYaml((p) => ({ ...p, type: val }));
+                              }}
+                            />
+                          </div>
+
+                          <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                              <label
+                                for="field-meta-projects"
+                                class="text-xs font-medium text-[#1f2328] dark:text-[#e6edf3]"
+                              >
+                                Projects
+                              </label>
+                              <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e]">
+                                OWNER/NUMBER
+                              </span>
+                            </div>
+                            <ChipInput
+                              id="field-meta-projects"
+                              values={props.file.yaml.projects}
+                              placeholder="octo-org/12"
+                              onChange={(projects) =>
+                                props.onUpdateYaml((p) => ({ ...p, projects }))
+                              }
+                            />
+                            <p class="text-[10.5px] text-[#59636e] dark:text-[#8b949e] flex items-start gap-1 leading-snug">
+                              <InfoIcon size={11} class="shrink-0 mt-0.5" />
+                              <span>
+                                Submitter needs write access to that project; public repos should
+                                use a Project auto-add workflow instead.
+                              </span>
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </Show>
+                </div>
+              </div>
+            </Show>
+          </Show>
+
+          {/* TAB 3: PERSISTENT OUTLINE & DRAG/CLICK PALETTE */}
+          <Show when={props.railTab === "outline"}>
+            <div class="space-y-4 animate-fade-slide">
+              <Show when={props.file.kind === "yaml"}>
+                <div class="space-y-2">
+                  <div class="text-[11px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+                    Drag or Click to Add
+                  </div>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <For each={BLOCK_CATALOG}>
+                      {(item) => (
+                        <button
+                          type="button"
+                          onPointerDown={(e) => {
+                            pointerHandled = true;
+                            props.onStartPaletteDrag(item.type, e);
+                          }}
+                          onClick={() => {
+                            if (pointerHandled) {
+                              pointerHandled = false;
+                              return;
+                            }
+                            props.onInsertBlock(item.type);
+                          }}
+                          title={`${item.name}: ${item.hint} (Click or drag onto canvas)`}
+                          class="group flex items-center gap-1.5 px-2 py-2 md:py-1.5 rounded-md border border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] hover:bg-[#ffffff] hover:border-[#0969da] dark:bg-[#161b22] dark:hover:bg-[#21262d] dark:hover:border-[#58a6ff] text-left transition-colors cursor-grab active:cursor-grabbing touch-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da]"
+                        >
+                          <BlockTypeIcon
+                            type={item.type}
+                            size={12}
+                            class="text-[#0969da] dark:text-[#58a6ff] shrink-0"
+                          />
+                          <span class="text-[11.5px] font-medium text-[#1f2328] dark:text-[#f0f6fc] truncate">
+                            {item.name}
+                          </span>
+                        </button>
+                      )}
+                    </For>
+                  </div>
+                </div>
+              </Show>
+
+              <Show
+                when={props.file.kind === "yaml" && props.file.yaml.body.length > 0}
+                fallback={
+                  <p class="text-xs text-[#59636e] dark:text-[#8b949e]">
+                    {props.file.kind === "yaml"
+                      ? "No fields yet. Click or drag a block above to start."
+                      : "Outline is available for YAML Issue Forms."}
+                  </p>
+                }
+              >
+                <div class="pt-3 border-t border-[#eaeef2] dark:border-[#21262d] space-y-1.5">
+                  <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#59636e] dark:text-[#8b949e]">
+                    <span>Form Outline</span>
+                    <span class="font-mono tabular-nums">{props.file.yaml.body.length}</span>
+                  </div>
+                  <div class="space-y-0.5">
+                    <Index each={props.file.yaml.body}>
+                      {(blk, idx) => {
+                        const showLineBefore = () =>
+                          outlineDragFrom() !== null &&
+                          outlineDropSlot() === idx &&
+                          outlineDropSlot() !== outlineDragFrom() &&
+                          outlineDropSlot() !== outlineDragFrom()! + 1;
+                        const isSelected = () => props.selectedBlockUid === blk().uid;
+                        return (
+                          <>
+                            <Show when={showLineBefore()}>
+                              <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
+                            </Show>
+                            <div
+                              ref={(el) => outlineRowRefs.set(idx, el)}
+                              class={`group flex items-center gap-1 px-1.5 py-1 rounded-md text-xs transition-colors ${
+                                outlineDragFrom() === idx
+                                  ? "opacity-40 bg-[#eaeef2] dark:bg-[#21262d]"
+                                  : isSelected()
+                                    ? "bg-[#ddf4ff]/70 dark:bg-[#1f6feb]/15"
+                                    : "hover:bg-[#f6f8fa] dark:hover:bg-[#161b22]"
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                title="Drag to reorder"
+                                aria-label={`Drag to reorder ${blk().label || blk().type}`}
+                                onPointerDown={(e) => startOutlineDrag(e, idx)}
+                                class="p-1 text-[#59636e] dark:text-[#8b949e] opacity-50 group-hover:opacity-100 cursor-grab active:cursor-grabbing touch-none shrink-0"
+                              >
+                                <GripVerticalIcon size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => props.onJumpToField(blk().uid)}
+                                class="flex-1 min-w-0 flex items-center gap-1.5 text-left text-[#1f2328] dark:text-[#e6edf3] cursor-pointer py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0969da] rounded"
+                              >
+                                <BlockTypeIcon
+                                  type={blk().type}
+                                  size={12}
+                                  class="text-[#59636e] dark:text-[#8b949e] shrink-0"
+                                />
+                                <span class="truncate flex-1">
+                                  {blk().type === "markdown"
+                                    ? blk().label || `Markdown #${idx + 1}`
+                                    : blk().label || `Untitled ${blk().type}`}
+                                </span>
+                                <Show when={blk().id}>
+                                  <span class="font-mono text-[10px] text-[#59636e] dark:text-[#8b949e] shrink-0">
+                                    #{blk().id}
+                                  </span>
+                                </Show>
+                              </button>
+                            </div>
+                          </>
+                        );
+                      }}
+                    </Index>
+                    <Show
+                      when={
+                        outlineDragFrom() !== null &&
+                        outlineDropSlot() === props.file.yaml.body.length &&
+                        outlineDropSlot() !== outlineDragFrom()! + 1
+                      }
+                    >
+                      <div class="h-0.5 w-full rounded-full bg-[#0969da] dark:bg-[#58a6ff] my-0.5" />
+                    </Show>
+                  </div>
+                </div>
+              </Show>
+            </div>
+          </Show>
+        </Show>
+      </div>
+
+      {/* ==================== PINNED BOTTOM SCHEMA VALIDATOR ==================== */}
+      <div class="border-t border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] shrink-0">
+        <div
+          id="schema-validator-drawer"
+          class="gitg-collapse"
+          data-open={validatorOpen() && props.issues.length > 0}
+        >
+          <div class="gitg-collapse-inner">
+            <div class="max-h-48 overflow-y-auto border-b border-[#d1d9e0] dark:border-[#30363d] divide-y divide-[#eaeef2] dark:divide-[#21262d] bg-[#ffffff] dark:bg-[#0d1117]">
+              <For each={props.issues}>
+                {(issue) => (
+                  <button
+                    type="button"
+                    onClick={() => props.onFocusIssue(issue)}
+                    class="w-full px-3.5 py-2 flex items-start gap-2 text-left hover:bg-[#f6f8fa] dark:hover:bg-[#161b22] transition-colors cursor-pointer"
+                  >
+                    {issue.severity === "error" ? (
+                      <CircleExclamationIcon
+                        size={14}
+                        class="text-[#cf222e] dark:text-[#f85149] mt-0.5 shrink-0"
+                      />
+                    ) : (
+                      <TriangleExclamationIcon
+                        size={14}
+                        class="text-[#bf8700] dark:text-[#d29922] mt-0.5 shrink-0"
+                      />
+                    )}
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-medium text-[#1f2328] dark:text-[#f0f6fc]">
+                        {issue.message}
+                      </div>
+                      <Show when={issue.hint}>
+                        <div class="text-[11px] text-[#59636e] dark:text-[#8b949e]">
+                          {issue.hint}
+                        </div>
+                      </Show>
+                    </div>
+                    <span class="text-[11px] text-[#0969da] dark:text-[#58a6ff] shrink-0 font-medium">
+                      Jump →
+                    </span>
+                  </button>
+                )}
+              </For>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-expanded={props.issues.length > 0 ? validatorOpen() : undefined}
+          aria-controls="schema-validator-drawer"
+          onClick={() => props.issues.length > 0 && setValidatorOpen(!validatorOpen())}
+          class={`w-full px-3.5 py-2.5 md:py-2 flex items-center justify-between gap-2 text-xs transition-colors ${
+            props.issues.length > 0
+              ? "cursor-pointer hover:bg-[#eaeef2]/70 dark:hover:bg-[#21262d]/60"
+              : "cursor-default"
+          }`}
+        >
+          <div role="status" aria-live="polite" class="flex items-center gap-2 min-w-0">
+            <Show
+              when={props.issues.length === 0}
+              fallback={
+                <Show
+                  when={errorCount() > 0}
+                  fallback={
+                    <TriangleExclamationIcon
+                      size={14}
+                      class="text-[#bf8700] dark:text-[#d29922] shrink-0"
+                    />
+                  }
+                >
+                  <CircleExclamationIcon
+                    size={14}
+                    class="text-[#cf222e] dark:text-[#f85149] shrink-0"
+                  />
+                </Show>
+              }
+            >
+              <CircleCheckIcon size={14} class="text-[#1a7f37] dark:text-[#3fb950] shrink-0" />
+            </Show>
+
+            <span
+              class={`truncate font-medium ${
+                errorCount() > 0
+                  ? "text-[#cf222e] dark:text-[#ff7b72]"
+                  : warningCount() > 0
+                    ? "text-[#9a6700] dark:text-[#e3b341]"
+                    : "text-[#1a7f37] dark:text-[#3fb950]"
+              }`}
+            >
+              <Show
+                when={props.issues.length === 0}
+                fallback={
+                  <span>
+                    {errorCount() > 0
+                      ? `${errorCount()} blocker${errorCount() > 1 ? "s" : ""}`
+                      : ""}
+                    {errorCount() > 0 && warningCount() > 0 ? " · " : ""}
+                    {warningCount() > 0
+                      ? `${warningCount()} hint${warningCount() > 1 ? "s" : ""}`
+                      : ""}
+                    {" — inspect"}
+                  </span>
+                }
+              >
+                Valid GitHub Schema ·{" "}
+                {props.file.kind === "yaml"
+                  ? `${props.file.yaml.body.length} fields`
+                  : props.file.kind === "config"
+                    ? `${props.file.config.contact_links.length} links`
+                    : "Markdown"}{" "}
+                · {props.file.filename}
+              </Show>
+            </span>
+          </div>
+
+          <Show when={props.issues.length > 0}>
+            <ChevronRightIcon
+              size={14}
+              class={`text-[#59636e] dark:text-[#9198a1] shrink-0 transition-transform duration-150 ${
+                validatorOpen() ? "rotate-90" : ""
+              }`}
+            />
+          </Show>
+        </button>
+
+        <div class="px-3.5 py-1.5 border-t border-[#eaeef2] dark:border-[#21262d] bg-[#f6f8fa]/70 dark:bg-[#010409]/70 flex items-center justify-center">
+          <CreatorCredit />
+        </div>
+      </div>
+    </aside>
+  );
+}

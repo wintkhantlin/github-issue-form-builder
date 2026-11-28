@@ -1,321 +1,1069 @@
-import { createSignal, createMemo, For, Show } from "solid-js";
-import { createStore } from "solid-js/store";
+import { createEffect, createMemo, createSignal, lazy, onCleanup, onMount, Show, Suspense } from "solid-js";
 import type { Component } from "solid-js";
-import PlusIcon from "lucide-solid/icons/plus";
-import CopyIcon from "lucide-solid/icons/copy";
-import TrashIcon from "lucide-solid/icons/trash";
-import Header from "./components/Header";
+import UndoIcon from "lucide-solid/icons/undo-2";
+import XIcon from "lucide-solid/icons/x";
+import TopBar from "./components/TopBar";
+import { BLOCK_CATALOG, BlockTypeIcon } from "./components/BlockMeta";
+import CanvasPane, { type CanvasMode } from "./components/CanvasPane";
+import InspectorRail, { type RailTab } from "./components/InspectorRail";
 import Button from "./components/ui/Button";
-import Input from "./components/ui/Input";
-import Textarea from "./components/ui/Textarea";
-import Select from "./components/ui/Select";
-import { stringify } from "yaml";
-import { Highlight } from "solid-highlight";
-import "prismjs";
-import "@jongwooo/prism-theme-github/themes/prism-github-default-auto.min.css";
-import "prismjs/components/prism-yaml";
+import { createDefaultWorkspace, createEmptyYamlData } from "./data/presets";
+import { validateWorkspaceFile } from "./utils/validator";
+import { decodeDraftHash } from "./utils/shareHash";
+import { prefersReducedMotion } from "./utils/focusTrap";
+import {
+  createEmptyBlock,
+  dedupeSlug,
+  nextUid,
+  parseConfigYaml,
+  parseMarkdownTemplate,
+  parseYamlToTemplateData,
+  serializeWorkspaceFile,
+  serializeYamlWithRanges,
+} from "./utils/yamlEngine";
+import type {
+  BlockType,
+  ConfigTemplateData,
+  FormBlock,
+  MarkdownTemplateData,
+  ValidationIssue,
+  WorkspaceFile,
+  YamlTemplateData,
+} from "./types/template";
 
-interface Section {
-  type: "markdown" | "textarea" | "input" | "dropdown" | "checkboxes";
-  labels?: string[];
-  description?: string;
-  placeholder?: string;
-  value?: string;
-  options?: string[];
-  multiple?: boolean;
-  required?: boolean;
+const TemplateGalleryModal = lazy(() => import("./components/TemplateGalleryModal"));
+const ExportModal = lazy(() => import("./components/ExportModal"));
+const ShortcutsModal = lazy(() => import("./components/ShortcutsModal"));
+import QuickInsertModal from "./components/QuickInsertModal";
+
+const MAX_HISTORY = 40;
+const STORAGE_KEY = "gitg:workspace-v2";
+
+function cloneFiles(files: WorkspaceFile[]): WorkspaceFile[] {
+  if (typeof structuredClone === "function") {
+    return structuredClone(files);
+  }
+  return JSON.parse(JSON.stringify(files)) as WorkspaceFile[];
+}
+
+function loadInitialWorkspace(): { files: WorkspaceFile[]; activeId: string } {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as { files?: WorkspaceFile[]; activeId?: string };
+      if (Array.isArray(parsed.files) && parsed.files.length > 0) {
+        return {
+          files: parsed.files,
+          activeId:
+            parsed.activeId && parsed.files.some((f) => f.id === parsed.activeId)
+              ? parsed.activeId
+              : parsed.files[0].id,
+        };
+      }
+    }
+  } catch {
+    // ignore corrupt localStorage
+  }
+  const defaults = createDefaultWorkspace();
+  return { files: defaults, activeId: defaults[0].id };
 }
 
 const App: Component = () => {
-  const [store, setStore] = createStore({
-    name: "",
-    title: "",
-    description: "",
-    labels: [] as string[],
-    projects: [] as string[],
-    assignees: "",
-    sections: [{ type: "markdown", value: "" }] as Section[],
+  const initial = loadInitialWorkspace();
+  const [files, setFiles] = createSignal<WorkspaceFile[]>(initial.files);
+  const [activeFileId, setActiveFileId] = createSignal<string>(initial.activeId);
+
+  // Shared draft protection state (prevents silent overwrite of localStorage)
+  const [viewingSharedDraft, setViewingSharedDraft] = createSignal(false);
+  const [saveStatus, setSaveStatus] = createSignal<"saved" | "saving" | "draft">("saved");
+
+  // Undo/Redo stacks
+  const [undoStack, setUndoStack] = createSignal<WorkspaceFile[][]>([]);
+  const [redoStack, setRedoStack] = createSignal<WorkspaceFile[][]>([]);
+
+  // Theme state (Light / Dark GitHub parity)
+  const initialTheme = (): "light" | "dark" => {
+    const saved = localStorage.getItem("gitg:theme");
+    if (saved === "light" || saved === "dark") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  };
+  const [theme, setTheme] = createSignal<"light" | "dark">(initialTheme());
+
+  createEffect(() => {
+    const t = theme();
+    document.documentElement.classList.toggle("dark", t === "dark");
+    localStorage.setItem("gitg:theme", t);
   });
 
-  const [copied, setCopied] = createSignal(false);
-
-  const addSection = () => {
-    setStore("sections", (s) => [...s, { type: "markdown", value: "" }]);
+  // Debounced auto-save to localStorage (paused while previewing an unsaved #draft= link)
+  let saveTimer: number | undefined;
+  const flushWorkspaceToStorage = () => {
+    if (viewingSharedDraft()) return;
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ files: files(), activeId: activeFileId() })
+      );
+      setSaveStatus("saved");
+    } catch {
+      // ignore storage quota errors
+    }
   };
 
-  const removeSection = (index: number) => {
-    setStore("sections", (s) => s.filter((_, i) => i !== index));
-  };
+  createEffect(() => {
+    files();
+    activeFileId();
+    if (viewingSharedDraft()) {
+      setSaveStatus("draft");
+      return;
+    }
+    setSaveStatus("saving");
+    if (saveTimer) window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(flushWorkspaceToStorage, 450);
+  });
 
-  const handleChange = (index: number, updates: Partial<Section>) => {
-    setStore("sections", index, (prev) => ({ ...prev, ...updates }));
-  };
-
-  const yamlOutput = createMemo(() => {
-    const topFields: any = {
-      name: store.name,
-      title: store.title,
-      description: store.description,
-      projects: store.projects
-    };
-
-    if (store.labels.length) topFields.labels = store.labels;
-    if (store.projects.length) topFields.projects = store.projects;
-    if (store.assignees.trim()) topFields.assignees = store.assignees;
-
-    const formData = store.sections
-      .map((section, index) => {
-        const result: any = { type: section.type.toLowerCase() };
-
-        if (section.type !== "markdown") {
-          result.id = `${section.type.toLowerCase().replace(/ /g, "-")}-${index}`;
-          const attributes: any = {};
-
-          if (section.labels && section.labels.length > 0)
-            attributes.label = section.labels[0];
-
-          if (section.description) attributes.description = section.description;
-          if (section.placeholder) attributes.placeholder = section.placeholder;
-          if (section.multiple !== undefined) attributes.multiple = section.multiple;
-
-          if (section.type === "input" || section.type === "textarea") {
-            if (section.value) attributes.value = section.value;
-          }
-
-          if (section.type === "dropdown") {
-            if (section.options && section.options.length > 0) {
-              attributes.options = section.options;
-            }
-          }
-
-          if (section.type === "checkboxes") {
-            if (section.options && section.options.length > 0) {
-              attributes.options = section.options.map((opt) => ({ label: opt }));
-            }
-          }
-
-          let validations;
-          if (section.required !== undefined) {
-            validations = { required: section.required };
-          }
-
-          result.attributes = attributes;
-          if (validations) {
-            result.validations = validations;
-          }
-        } else if (section.value) {
-          result.attributes = { value: section.value };
-        }
-
-        return result;
-      })
-      .filter((item) => Object.keys(item.attributes || {}).length > 0);
-
-    return stringify({ ...topFields, body: formData }, {
-      blockQuote: true,
+  onMount(() => {
+    window.addEventListener("beforeunload", flushWorkspaceToStorage);
+    onCleanup(() => {
+      if (saveTimer) window.clearTimeout(saveTimer);
+      window.removeEventListener("beforeunload", flushWorkspaceToStorage);
     });
   });
 
-  const handleCopy = async () => {
-    await navigator.clipboard.writeText(yamlOutput());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  // Canvas, Inspector & Modal state
+  const [mode, setMode] = createSignal<CanvasMode>("edit");
+  const [railTab, setRailTab] = createSignal<RailTab>("metadata");
+  const [mobileInspectorOpen, setMobileInspectorOpen] = createSignal(false);
+  const [galleryOpen, setGalleryOpen] = createSignal(false);
+  const [exportOpen, setExportOpen] = createSignal(false);
+  const [quickInsertOpen, setQuickInsertOpen] = createSignal(false);
+  const [shortcutsOpen, setShortcutsOpen] = createSignal(false);
+
+  // Selection, hover, & jump-pulse state
+  const [selectedBlockUid, setSelectedBlockUid] = createSignal<string | null>(null);
+  const [hoveredBlockUid, setHoveredBlockUid] = createSignal<string | null>(null);
+  const [pulsingUid, setPulsingUid] = createSignal<string | null>(null);
+  const [forceAdvancedSignal, setForceAdvancedSignal] = createSignal(0);
+  const [forceAssigneesSignal, setForceAssigneesSignal] = createSignal(0);
+  const [copied, setCopied] = createSignal(false);
+
+  // Slim bottom Undo toast (for deleted fields and closed tabs)
+  const [undoToast, setUndoToast] = createSignal<{ message: string } | null>(null);
+  let undoToastTimer: number | undefined;
+  const showUndoToast = (message: string) => {
+    if (undoToastTimer) window.clearTimeout(undoToastTimer);
+    setUndoToast({ message });
+    undoToastTimer = window.setTimeout(() => setUndoToast(null), 5000);
   };
 
+  // Pointer drag state for dragging blocks from Sidebar Palette onto Canvas
+  const [paletteDrag, setPaletteDrag] = createSignal<{
+    type: BlockType;
+    clientX: number;
+    clientY: number;
+    targetSlot: number | null;
+  } | null>(null);
+
+  const handleStartPaletteDrag = (type: BlockType, e: PointerEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let dragging = false;
+    let cachedZoneRect: DOMRect | null = null;
+    let cachedMidpoints: number[] = [];
+
+    const cacheCanvasGeometry = () => {
+      const zone = document.querySelector("[data-canvas-dropzone]") as HTMLElement | null;
+      if (!zone) {
+        cachedZoneRect = null;
+        cachedMidpoints = [];
+        return;
+      }
+      cachedZoneRect = zone.getBoundingClientRect();
+      const cards = Array.from(zone.querySelectorAll("[data-block-index]")) as HTMLElement[];
+      cachedMidpoints = cards.map((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+    };
+
+    const getSlotFromCache = (clientX: number, clientY: number): number | null => {
+      if (!cachedZoneRect) return null;
+      if (
+        clientX < cachedZoneRect.left ||
+        clientX > cachedZoneRect.right ||
+        clientY < cachedZoneRect.top ||
+        clientY > cachedZoneRect.bottom
+      ) {
+        return null;
+      }
+      for (let i = 0; i < cachedMidpoints.length; i++) {
+        if (clientY < cachedMidpoints[i]) return i;
+      }
+      return cachedMidpoints.length;
+    };
+
+    const onMove = (ev: PointerEvent) => {
+      const dx = ev.clientX - startX;
+      const dy = ev.clientY - startY;
+      if (!dragging && Math.hypot(dx, dy) < 5) return;
+      if (!dragging) {
+        dragging = true;
+        setMobileInspectorOpen(false);
+        if (mode() !== "edit") setMode("edit");
+        requestAnimationFrame(cacheCanvasGeometry);
+        cacheCanvasGeometry();
+      }
+      const targetSlot = getSlotFromCache(ev.clientX, ev.clientY);
+      setPaletteDrag({ type, clientX: ev.clientX, clientY: ev.clientY, targetSlot });
+    };
+
+    const onUp = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+
+      if (!dragging) {
+        handleInsertBlock(type);
+        return;
+      }
+      const slot = getSlotFromCache(ev.clientX, ev.clientY);
+      setPaletteDrag(null);
+      if (slot !== null) {
+        handleInsertBlock(type, slot);
+      }
+    };
+
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  };
+
+  let pulseTimer: number | undefined;
+  const triggerPulse = (uid: string) => {
+    if (pulseTimer) window.clearTimeout(pulseTimer);
+    setPulsingUid(null);
+    requestAnimationFrame(() => {
+      setPulsingUid(uid);
+      pulseTimer = window.setTimeout(() => setPulsingUid(null), 700);
+    });
+  };
+
+  const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
+
+  const activeFile = createMemo(
+    () => files().find((f) => f.id === activeFileId()) || files()[0]
+  );
+
+  // Sync Inspector tab when selecting / deselecting a field
+  const selectBlock = (uid: string | null) => {
+    setSelectedBlockUid(uid);
+    if (uid) {
+      setRailTab("field");
+    } else if (railTab() === "field") {
+      setRailTab("metadata");
+    }
+  };
+
+  // Debounced validation (400ms pause after typing, or immediate on blur/action)
+  const [validatedIssues, setValidatedIssues] = createSignal<ValidationIssue[]>(
+    validateWorkspaceFile(initial.files[0], initial.files)
+  );
+  let validateTimer: number | undefined;
+
+  const runValidationNow = () => {
+    if (validateTimer) window.clearTimeout(validateTimer);
+    setValidatedIssues(validateWorkspaceFile(activeFile(), files()));
+  };
+
+  createEffect(() => {
+    const f = activeFile();
+    const all = files();
+    if (validateTimer) window.clearTimeout(validateTimer);
+    validateTimer = window.setTimeout(() => {
+      setValidatedIssues(validateWorkspaceFile(f, all));
+    }, 400);
+  });
+
+  const issueCount = createMemo(() => ({
+    errors: validatedIssues().filter((i) => i.severity === "error").length,
+    warnings: validatedIssues().filter((i) => i.severity === "warning").length,
+  }));
+
+  let lastUndoCommitAt = 0;
+  const commitFilesChange = (
+    updater: (prev: WorkspaceFile[]) => WorkspaceFile[],
+    recordHistory: boolean | "coalesce" = true
+  ) => {
+    if (recordHistory === true) {
+      lastUndoCommitAt = Date.now();
+      setUndoStack((u) => [...u.slice(-(MAX_HISTORY - 1)), cloneFiles(files())]);
+      setRedoStack([]);
+    } else if (recordHistory === "coalesce") {
+      const now = Date.now();
+      if (now - lastUndoCommitAt > 600) {
+        setUndoStack((u) => [...u.slice(-(MAX_HISTORY - 1)), cloneFiles(files())]);
+        setRedoStack([]);
+      }
+      lastUndoCommitAt = now;
+    }
+    setFiles(updater);
+  };
+
+  const handleUndo = () => {
+    const u = undoStack();
+    if (u.length === 0) return;
+    const previous = u[u.length - 1];
+    setRedoStack((r) => [...r, cloneFiles(files())]);
+    setUndoStack(u.slice(0, -1));
+    setFiles(previous);
+    setUndoToast(null);
+    if (!previous.some((f) => f.id === activeFileId()) && previous[0]) {
+      setActiveFileId(previous[0].id);
+    }
+    requestAnimationFrame(runValidationNow);
+  };
+
+  const handleRedo = () => {
+    const r = redoStack();
+    if (r.length === 0) return;
+    const next = r[r.length - 1];
+    setUndoStack((u) => [...u, cloneFiles(files())]);
+    setRedoStack(r.slice(0, -1));
+    setFiles(next);
+    if (!next.some((f) => f.id === activeFileId()) && next[0]) {
+      setActiveFileId(next[0].id);
+    }
+    requestAnimationFrame(runValidationNow);
+  };
+
+  const updateActiveFile = (
+    updater: (file: WorkspaceFile) => WorkspaceFile,
+    recordHistory: boolean | "coalesce" = true
+  ) => {
+    const id = activeFile().id;
+    commitFilesChange((prev) => prev.map((f) => (f.id === id ? updater(f) : f)), recordHistory);
+  };
+
+  const handleUpdateYaml = (updater: (prev: YamlTemplateData) => YamlTemplateData) => {
+    updateActiveFile((f) => ({ ...f, yaml: updater(f.yaml) }), "coalesce");
+  };
+
+  const handleUpdateMarkdown = (updater: (prev: MarkdownTemplateData) => MarkdownTemplateData) => {
+    updateActiveFile((f) => ({ ...f, markdown: updater(f.markdown) }), "coalesce");
+  };
+
+  const handleUpdateConfig = (updater: (prev: ConfigTemplateData) => ConfigTemplateData) => {
+    updateActiveFile((f) => ({ ...f, config: updater(f.config) }), "coalesce");
+  };
+
+  const insertBlockInstance = (block: FormBlock, atIndex?: number) => {
+    if (activeFile().kind !== "yaml") return;
+    handleUpdateYaml((prev) => {
+      const nextBody = [...prev.body];
+      if (atIndex !== undefined && atIndex >= 0 && atIndex <= nextBody.length) {
+        nextBody.splice(atIndex, 0, block);
+      } else {
+        nextBody.push(block);
+      }
+      return { ...prev, body: nextBody };
+    });
+    selectBlock(block.uid);
+    setMode("edit");
+    setMobileInspectorOpen(false);
+    requestAnimationFrame(() => {
+      const card = document.getElementById(`block-card-${block.uid}`);
+      card?.scrollIntoView({
+        behavior: scrollBehavior(),
+        block: "center",
+      });
+      card?.focus({ preventScroll: true });
+      triggerPulse(block.uid);
+      runValidationNow();
+    });
+  };
+
+  const handleInsertBlock = (type: BlockType, atIndex?: number) => {
+    if (activeFile().kind !== "yaml") return;
+    const block = createEmptyBlock(type, activeFile().yaml.body.length, activeFile().yaml.body);
+    insertBlockInstance(block, atIndex);
+  };
+
+  const handleInsertCustomBlock = (block: FormBlock, atIndex?: number) => {
+    if (activeFile().kind !== "yaml") return;
+    const used = new Set(
+      activeFile()
+        .yaml.body.filter((b) => b.type !== "markdown" && b.id.trim())
+        .map((b) => b.id.trim().toLowerCase())
+    );
+    const cloned: FormBlock = {
+      ...block,
+      uid: nextUid("blk"),
+      id: block.type === "markdown" ? "" : dedupeSlug(block.id, used),
+      options: [...block.options],
+      checkboxOptions: block.checkboxOptions.map((c) => ({ ...c, id: nextUid("chk") })),
+    };
+    insertBlockInstance(cloned, atIndex);
+  };
+
+  const handleMoveBlock = (fromIndex: number, toIndex: number) => {
+    handleUpdateYaml((prev) => {
+      const next = [...prev.body];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
+      next.splice(toIndex, 0, moved);
+      return { ...prev, body: next };
+    });
+  };
+
+  const handleDuplicateBlock = (index: number) => {
+    const source = activeFile().yaml.body[index];
+    if (!source) return;
+    const used = new Set(
+      activeFile()
+        .yaml.body.filter((b) => b.type !== "markdown" && b.id.trim())
+        .map((b) => b.id.trim().toLowerCase())
+    );
+    const copy: FormBlock = {
+      ...source,
+      uid: nextUid("blk"),
+      id: source.type === "markdown" ? "" : dedupeSlug(`${source.id || source.type}-copy`, used),
+      options: [...source.options],
+      checkboxOptions: source.checkboxOptions.map((c) => ({ ...c, id: nextUid("chk") })),
+    };
+    handleUpdateYaml((prev) => {
+      const next = [...prev.body];
+      next.splice(index + 1, 0, copy);
+      return { ...prev, body: next };
+    });
+    selectBlock(copy.uid);
+    requestAnimationFrame(() => {
+      document.getElementById(`block-card-${copy.uid}`)?.scrollIntoView({
+        behavior: scrollBehavior(),
+        block: "center",
+      });
+      triggerPulse(copy.uid);
+    });
+  };
+
+  const handleDeleteBlock = (index: number) => {
+    const removed = activeFile().yaml.body[index];
+    if (!removed) return;
+    const label = removed.label.trim() || removed.type;
+    handleUpdateYaml((prev) => ({
+      ...prev,
+      body: prev.body.filter((_, i) => i !== index),
+    }));
+    if (selectedBlockUid() === removed.uid) {
+      selectBlock(null);
+    }
+    showUndoToast(`Removed “${label}”`);
+    requestAnimationFrame(runValidationNow);
+  };
+
+  const handleAddFile = () => {
+    const count = files().length + 1;
+    const newFile: WorkspaceFile = {
+      id: nextUid("file"),
+      filename: `template_${count}.yml`,
+      kind: "yaml",
+      yaml: createEmptyYamlData(`Template ${count}`),
+      markdown: {
+        name: `Template ${count}`,
+        about: "Describe this template",
+        title: "",
+        labels: [],
+        assignees: [],
+        body: "## Details\n\n",
+      },
+      config: { blank_issues_enabled: true, contact_links: [] },
+    };
+    commitFilesChange((prev) => [...prev, newFile]);
+    setActiveFileId(newFile.id);
+    selectBlock(null);
+  };
+
+  const handleDuplicateFile = (id: string) => {
+    const src = files().find((f) => f.id === id);
+    if (!src) return;
+    const clone = JSON.parse(JSON.stringify(src)) as WorkspaceFile;
+    clone.id = nextUid("file");
+    const extMatch = clone.filename.match(/(\.[^.]+)$/);
+    const ext = extMatch ? extMatch[1] : ".yml";
+    const base = clone.filename.replace(/\.[^.]+$/, "");
+    clone.filename = `${base}_copy${ext}`;
+    if (clone.kind === "yaml") {
+      clone.yaml.name = `${clone.yaml.name || "Template"} (Copy)`;
+      clone.yaml.body = clone.yaml.body.map((b) => ({
+        ...b,
+        uid: nextUid("blk"),
+        checkboxOptions: b.checkboxOptions.map((c) => ({ ...c, id: nextUid("chk") })),
+      }));
+    } else if (clone.kind === "markdown") {
+      clone.markdown.name = `${clone.markdown.name || "Template"} (Copy)`;
+    }
+    commitFilesChange((prev) => [...prev, clone]);
+    setActiveFileId(clone.id);
+    selectBlock(null);
+  };
+
+  const handleCloseFile = (id: string) => {
+    if (files().length <= 1) return;
+    const closing = files().find((f) => f.id === id);
+    const nextList = files().filter((f) => f.id !== id);
+    commitFilesChange(() => nextList);
+    if (activeFileId() === id && nextList[0]) {
+      setActiveFileId(nextList[0].id);
+      selectBlock(null);
+    }
+    if (closing) {
+      showUndoToast(`Closed “${closing.filename}”`);
+    }
+  };
+
+  const handleRenameFile = (id: string, filename: string) => {
+    commitFilesChange((prev) =>
+      prev.map((f) => {
+        if (f.id !== id) return f;
+        const kind =
+          filename === "config.yml"
+            ? "config"
+            : filename.endsWith(".md")
+              ? "markdown"
+              : filename.endsWith(".yml") || filename.endsWith(".yaml")
+                ? "yaml"
+                : f.kind;
+        return { ...f, filename, kind };
+      })
+    );
+  };
+
+  const handleToggleFormat = (kind: "yaml" | "markdown") => {
+    updateActiveFile((f) => {
+      if (f.kind === "config" || f.kind === kind) return f;
+      const base = f.filename.replace(/\.(ya?ml|md)$/i, "");
+      if (kind === "markdown") {
+        return {
+          ...f,
+          kind: "markdown",
+          filename: `${base}.md`,
+          markdown: {
+            ...f.markdown,
+            name: f.yaml.name || f.markdown.name,
+            about: f.yaml.description || f.markdown.about,
+            title: f.yaml.title || f.markdown.title,
+            labels: f.yaml.labels.length ? [...f.yaml.labels] : f.markdown.labels,
+            assignees: f.yaml.assignees.length ? [...f.yaml.assignees] : f.markdown.assignees,
+          },
+        };
+      }
+      return {
+        ...f,
+        kind: "yaml",
+        filename: `${base}.yml`,
+        yaml: {
+          ...f.yaml,
+          name: f.markdown.name || f.yaml.name,
+          description: f.markdown.about || f.yaml.description,
+          title: f.markdown.title || f.yaml.title,
+          labels: f.markdown.labels.length ? [...f.markdown.labels] : f.yaml.labels,
+          assignees: f.markdown.assignees.length ? [...f.markdown.assignees] : f.yaml.assignees,
+        },
+      };
+    });
+  };
+
+  const handleJumpToField = (uid: string) => {
+    selectBlock(uid);
+    setMode("edit");
+    setMobileInspectorOpen(false);
+    requestAnimationFrame(() => {
+      document.getElementById(`block-card-${uid}`)?.scrollIntoView({
+        behavior: scrollBehavior(),
+        block: "center",
+      });
+      triggerPulse(uid);
+    });
+  };
+
+  const handleFocusIssue = (issue: ValidationIssue) => {
+    const isCanvasTarget =
+      issue.targetField === "config-blank" ||
+      issue.targetField?.startsWith("contact-") ||
+      issue.targetField === "md-body" ||
+      issue.id === "root-body-empty";
+
+    if (issue.targetBlockUid && activeFile().kind === "yaml") {
+      selectBlock(issue.targetBlockUid);
+    } else if (!isCanvasTarget) {
+      selectBlock(null);
+      setRailTab("metadata");
+    }
+
+    if (
+      issue.targetField === "block-id" ||
+      issue.targetField === "block-minlen" ||
+      issue.targetField === "block-default" ||
+      issue.targetField === "block-multiple"
+    ) {
+      setForceAdvancedSignal((s) => s + 1);
+    }
+    if (issue.targetField === "meta-assignees") {
+      setForceAssigneesSignal((s) => s + 1);
+    }
+
+    setMode("edit");
+    setMobileInspectorOpen(!isCanvasTarget);
+
+    requestAnimationFrame(() => {
+      if (issue.targetBlockUid && activeFile().kind === "yaml") {
+        document.getElementById(`block-card-${issue.targetBlockUid}`)?.scrollIntoView({
+          behavior: scrollBehavior(),
+          block: "center",
+        });
+        triggerPulse(issue.targetBlockUid);
+      }
+
+      if (issue.id === "root-body-empty") {
+        setRailTab("outline");
+        return;
+      }
+
+      const targetId =
+        issue.targetBlockUid && issue.targetField
+          ? `${issue.targetField}-${issue.targetBlockUid}`
+          : issue.targetField
+            ? `field-${issue.targetField}`
+            : null;
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+          el.focus?.();
+        }
+      }
+    });
+  };
+
+  const handleDirectCodeEdit = (raw: string): { ok: true } | { ok: false; error: string } => {
+    const cur = activeFile();
+    if (cur.kind === "config") {
+      const parsed = parseConfigYaml(raw);
+      if (!parsed.ok) return parsed;
+      updateActiveFile((f) => ({ ...f, config: parsed.data }), "coalesce");
+      return { ok: true };
+    }
+    if (cur.kind === "markdown") {
+      const parsed = parseMarkdownTemplate(raw);
+      if (!parsed.ok) return parsed;
+      updateActiveFile((f) => ({ ...f, markdown: parsed.data }), "coalesce");
+      return { ok: true };
+    }
+    const parsed = parseYamlToTemplateData(raw, cur.yaml.body);
+    if (!parsed.ok) return parsed;
+    updateActiveFile((f) => ({ ...f, yaml: parsed.data }), "coalesce");
+    return { ok: true };
+  };
+
+  const handleCopyCode = async () => {
+    await navigator.clipboard.writeText(serializeWorkspaceFile(activeFile()));
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handleLoadPreset = (file: WorkspaceFile, openMode: "new-tab" | "replace-active") => {
+    if (openMode === "replace-active") {
+      const currentId = activeFile().id;
+      commitFilesChange((prev) =>
+        prev.map((f) => (f.id === currentId ? { ...file, id: currentId } : f))
+      );
+    } else {
+      commitFilesChange((prev) => [...prev, file]);
+      setActiveFileId(file.id);
+    }
+    selectBlock(null);
+    setMode("edit");
+  };
+
+  const handleModeChange = (nextMode: CanvasMode) => {
+    setMode(nextMode);
+    if (nextMode === "yaml" && activeFile().kind === "yaml" && selectedBlockUid()) {
+      requestAnimationFrame(() => {
+        const range = serializeYamlWithRanges(activeFile().yaml).blockRanges[selectedBlockUid()!];
+        if (range) {
+          document.getElementById(`yaml-line-${range.start}`)?.scrollIntoView({
+            behavior: scrollBehavior(),
+            block: "center",
+          });
+        }
+      });
+    }
+  };
+
+  // Load draft hash non-destructively (does not overwrite localStorage until saved)
+  onMount(async () => {
+    if (window.location.hash.startsWith("#draft=")) {
+      const draft = await decodeDraftHash(window.location.hash);
+      if (draft && draft.files.length > 0) {
+        setViewingSharedDraft(true);
+        setFiles(draft.files);
+        setActiveFileId(draft.activeFileId || draft.files[0].id);
+      }
+    }
+  });
+
+  // Global keyboard shortcuts: Cmd+K, /, ?, Cmd+D, Cmd+Shift+C, Cmd+Z, Cmd+Shift+Z, Escape
+  onMount(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const isTyping =
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement ||
+        target?.isContentEditable;
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setQuickInsertOpen((o) => !o);
+        return;
+      }
+
+      if (
+        e.key === "/" &&
+        !isTyping &&
+        !galleryOpen() &&
+        !exportOpen() &&
+        !shortcutsOpen()
+      ) {
+        e.preventDefault();
+        setQuickInsertOpen(true);
+        return;
+      }
+
+      if (
+        e.key === "?" &&
+        !isTyping &&
+        !galleryOpen() &&
+        !exportOpen() &&
+        !quickInsertOpen()
+      ) {
+        e.preventDefault();
+        setShortcutsOpen((o) => !o);
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "d" && !isTyping) {
+        const uid = selectedBlockUid();
+        if (uid && activeFile().kind === "yaml") {
+          const idx = activeFile().yaml.body.findIndex((b) => b.uid === uid);
+          if (idx >= 0) {
+            e.preventDefault();
+            handleDuplicateBlock(idx);
+          }
+        }
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "c") {
+        if (!isTyping) {
+          e.preventDefault();
+          void handleCopyCode();
+        }
+        return;
+      }
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z" && !isTyping) {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+
+      if (
+        e.key === "Escape" &&
+        !quickInsertOpen() &&
+        !galleryOpen() &&
+        !exportOpen() &&
+        !shortcutsOpen()
+      ) {
+        if (mobileInspectorOpen()) {
+          setMobileInspectorOpen(false);
+        } else if (selectedBlockUid()) {
+          selectBlock(null);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    onCleanup(() => window.removeEventListener("keydown", onKeyDown));
+  });
+
   return (
-    <>
-      <Header />
-      <div class="container">
-        <div class="grid md:grid-cols-2 gap-10">
-          <div class="space-y-4 my-4">
-            {["name", "title", "description", "labels", "projects", "assignees"].map((field) => (
-              <div class="space-y-1">
-                <label for={`${field}-input`} class="text-sm capitalize">{field}</label>
-                {field === "description" ? (
-                  <Textarea
-                    id={`${field}-input`}
-                    placeholder={`Enter ${field}`}
-                    rows={4}
-                    class="w-full"
-                    value={store[field as keyof typeof store] as string}
-                    onInput={(e) => setStore(field as keyof typeof store, e.currentTarget.value)}
-                  />
-                ) : (
-                  <Input
-                    id={`${field}-input`}
-                    placeholder={`Enter ${field}`}
-                    class="w-full"
-                    value={
-                      field === "labels" || field === "projects"
-                        ? (store.labels || []).join(", ")
-                        : (store[field as keyof typeof store] as string)
-                    }
-                    onInput={(e) => {
-                      if (field === "labels" || field === "projects") {
-                        const newLabels = e.currentTarget.value
-                          .split(",")
-                          .map((label) => label.trim())
-                          .filter(Boolean);
-                        setStore(field, newLabels);
-                      } else {
-                        setStore(field as keyof typeof store, e.currentTarget.value);
-                      }
-                    }}
-                  />
-                )}
-              </div>
-            ))}
+    <div class="h-screen w-screen flex flex-col overflow-hidden bg-[#ffffff] dark:bg-[#0d1117] text-[#1f2328] dark:text-[#f0f6fc]">
+      <TopBar
+        files={files()}
+        activeFileId={activeFile().id}
+        activeFile={activeFile()}
+        mode={mode()}
+        onModeChange={handleModeChange}
+        onSelectFile={(id) => {
+          setActiveFileId(id);
+          selectBlock(null);
+        }}
+        onAddFile={handleAddFile}
+        onDuplicateFile={handleDuplicateFile}
+        onCloseFile={handleCloseFile}
+        onRenameFile={handleRenameFile}
+        canUndo={undoStack().length > 0}
+        canRedo={redoStack().length > 0}
+        onUndo={handleUndo}
+        onRedo={handleRedo}
+        saveStatus={saveStatus()}
+        theme={theme()}
+        onToggleTheme={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+        onOpenGallery={() => setGalleryOpen(true)}
+        onOpenQuickInsert={() => setQuickInsertOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
+        issueCount={issueCount()}
+      />
 
-            <div>
-              <h2 class="text-lg">Body</h2>
-              <div class="space-y-2 divide-y-[1px] dark:divide-white/20">
-                <For each={store.sections}>
-                  {(section, index) => (
-                    <div class="space-y-3 py-2">
-                      <div class="flex justify-between items-center">
-                        <Select
-                          class="block my-4 capitalize"
-                          value={section.type}
-                          onInput={(e) =>
-                            handleChange(index(), { type: e.currentTarget.value as Section["type"] })
-                          }
-                        >
-                          {["markdown", "textarea", "input", "dropdown", "checkboxes"].map((type) => (
-                            <option value={type}>{type}</option>
-                          ))}
-                        </Select>
-                        <Button
-                          variety="icon"
-                          onClick={() => removeSection(index())}
-                        >
-                          <TrashIcon size={16} class="text-red-600" />
-                        </Button>
-                      </div>
-                      <div class="space-y-2">
-                        <Show when={section.type !== "markdown"}>
-                          <Input
-                            class="w-full block"
-                            placeholder="Enter label (used as title)"
-                            value={section.labels?.[0] || ""}
-                            onInput={(e) => {
-                              const label = e.currentTarget.value.trim();
-                              handleChange(index(), { labels: label ? [label] : [] });
-                            }}
-                          />
-                          <Input
-                            class="w-full block"
-                            placeholder="Enter description"
-                            value={section.description || ""}
-                            onInput={(e) =>
-                              handleChange(index(), { description: e.currentTarget.value })
-                            }
-                          />
-                          {section.type === "input" && (
-                            <>
-                              <Input
-                                class="w-full block"
-                                placeholder="Enter placeholder"
-                                value={section.placeholder || ""}
-                                onInput={(e) =>
-                                  handleChange(index(), { placeholder: e.currentTarget.value })
-                                }
-                              />
-                              <Input
-                                class="w-full block"
-                                placeholder="Enter value"
-                                value={section.value || ""}
-                                onInput={(e) =>
-                                  handleChange(index(), { value: e.currentTarget.value })
-                                }
-                              />
-                            </>
-                          )}
-                          {section.type === "textarea" && (
-                            <Textarea
-                              rows={3}
-                              class="w-full block"
-                              placeholder="Enter text"
-                              value={section.value || ""}
-                              onInput={(e) =>
-                                handleChange(index(), { value: e.currentTarget.value })
-                              }
-                            />
-                          )}
-                          {(section.type === "dropdown" || section.type === "checkboxes") && (
-                            <>
-                              <Input
-                                class="w-full block"
-                                placeholder="Enter options (comma separated)"
-                                value={section.options?.join(", ") || ""}
-                                onInput={(e) =>
-                                  handleChange(index(), {
-                                    options: e.currentTarget.value
-                                      .split(",")
-                                      .map((opt) => opt.trim())
-                                      .filter(Boolean),
-                                  })
-                                }
-                              />
-                            </>
-                          )}
-                          <div class="mt-4">
-                            <label class="flex items-center">
-                              <input
-                                type="checkbox"
-                                checked={section.required || false}
-                                onChange={(e) =>
-                                  handleChange(index(), { required: e.currentTarget.checked })
-                                }
-                              />
-                              <div class="px-1"></div>
-                              Required
-                            </label>
-                          </div>
-                        </Show>
-
-                        <Show when={section.type === "markdown"}>
-                          <Textarea
-                            rows={3}
-                            class="w-full block"
-                            placeholder="Enter markdown content"
-                            value={section.value || ""}
-                            onInput={(e) => handleChange(index(), { value: e.currentTarget.value })}
-                          />
-                        </Show>
-                      </div>
-                    </div>
-                  )}
-                </For>
-
-                <div class="flex justify-end my-6 py-4">
-                  <Button
-                    variety="primary"
-                    class="flex gap-1 py-1.5 items-center"
-                    onClick={addSection}
-                  >
-                    <PlusIcon size={14} />
-                    Add Section
-                  </Button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6">
-            <div class="flex justify-end">
-              <button
-                class="px-4 py-1 flex items-center gap-2 text-sm hover:bg-black/5 dark:hover:bg-white/5 rounded transform duration-200 border border-[#b7b7b7] dark:border-[#2f2f2f]"
-                onClick={handleCopy}
-              >
-                {copied() ? "Copied" : "Copy"}
-                <CopyIcon size={17} class="text-gray-400" />
-              </button>
-            </div>
-            <Highlight language="yaml">{yamlOutput()}</Highlight>
+      {/* Shared Draft Protection Banner */}
+      <Show when={viewingSharedDraft()}>
+        <div
+          role="status"
+          class="px-4 py-1.5 bg-[#ddf4ff] dark:bg-[#1f6feb]/20 border-b border-[#54aeff]/50 dark:border-[#388bfd]/40 flex flex-wrap items-center justify-between gap-2 text-xs text-[#0550ae] dark:text-[#79c0ff] shrink-0"
+        >
+          <span>
+            Viewing a shared draft link — your saved local templates have not been overwritten.
+          </span>
+          <div class="flex items-center gap-2">
+            <Button
+              variety="primary"
+              size="sm"
+              onClick={() => {
+                setViewingSharedDraft(false);
+                flushWorkspaceToStorage();
+              }}
+            >
+              Save to my workspace
+            </Button>
+            <Button
+              variety="secondary"
+              size="sm"
+              onClick={() => {
+                setViewingSharedDraft(false);
+                const restored = loadInitialWorkspace();
+                setFiles(restored.files);
+                setActiveFileId(restored.activeId);
+                window.history.replaceState(null, "", window.location.pathname);
+              }}
+            >
+              Restore mine
+            </Button>
           </div>
         </div>
+      </Show>
+
+      {/* Mobile (<768px) Mode & Inspector Drawer Trigger */}
+      <div class="md:hidden px-3 py-2 border-b border-[#d1d9e0] dark:border-[#30363d] bg-[#f6f8fa] dark:bg-[#161b22] flex items-center justify-between gap-2 shrink-0">
+        <div class="inline-flex flex-1 p-0.5 rounded-md bg-[#eaeef2] dark:bg-[#0d1117] border border-[#d1d9e0] dark:border-[#30363d]">
+          {(["edit", "test", "yaml", "chooser"] as const).map((m) => (
+            <button
+              type="button"
+              onClick={() => {
+                setMobileInspectorOpen(false);
+                handleModeChange(m);
+              }}
+              class={`flex-1 py-1.5 rounded text-[11px] font-medium capitalize cursor-pointer transition-colors ${
+                mode() === m
+                  ? "bg-white dark:bg-[#21262d] text-[#1f2328] dark:text-[#f0f6fc] shadow-2xs"
+                  : "text-[#59636e] dark:text-[#8b949e]"
+              }`}
+            >
+              {m === "yaml" ? "YAML" : m}
+            </button>
+          ))}
+        </div>
+        <Button
+          variety="secondary"
+          size="sm"
+          onClick={() => setMobileInspectorOpen((o) => !o)}
+          class="h-8 px-2.5 shrink-0"
+        >
+          Inspect
+        </Button>
       </div>
-    </>
+
+      {/* Direct Canvas + Contextual Right Inspector (bottom sheet on mobile) */}
+      <main class="flex-1 min-h-0 flex overflow-hidden relative">
+        <div class="flex-1 min-w-0 h-full flex">
+          <CanvasPane
+            files={files()}
+            activeFile={activeFile()}
+            mode={mode()}
+            onModeChange={handleModeChange}
+            selectedBlockUid={selectedBlockUid()}
+            hoveredBlockUid={hoveredBlockUid()}
+            pulsingUid={pulsingUid()}
+            paletteDropSlot={paletteDrag()?.targetSlot ?? null}
+            isPaletteDragging={paletteDrag() !== null}
+            onSelectBlock={(uid) => selectBlock(uid)}
+            onHoverBlock={setHoveredBlockUid}
+            onUpdateYaml={handleUpdateYaml}
+            onUpdateMarkdown={handleUpdateMarkdown}
+            onUpdateConfig={handleUpdateConfig}
+            onInsertBlock={handleInsertBlock}
+            onInsertCustomBlock={handleInsertCustomBlock}
+            onMoveBlock={handleMoveBlock}
+            onDuplicateBlock={handleDuplicateBlock}
+            onDeleteBlock={handleDeleteBlock}
+            onSelectFile={(id) => {
+              setActiveFileId(id);
+              selectBlock(null);
+            }}
+            onDirectCodeEdit={handleDirectCodeEdit}
+            onCopyCode={handleCopyCode}
+            copied={copied()}
+          />
+        </div>
+
+        {/* Mobile Backdrop for Inspector Sheet */}
+        <Show when={mobileInspectorOpen()}>
+          <div
+            onClick={() => setMobileInspectorOpen(false)}
+            class="md:hidden fixed inset-0 z-30 bg-black/40 animate-backdrop-in"
+          />
+        </Show>
+
+        <div
+          class={
+            mobileInspectorOpen()
+              ? "fixed inset-x-0 bottom-0 h-[66vh] z-40 rounded-t-xl overflow-hidden shadow-2xl border-t border-[#d1d9e0] dark:border-[#30363d] md:static md:h-full md:w-auto md:rounded-none md:shadow-none md:border-t-0 flex"
+              : "hidden md:flex h-full"
+          }
+        >
+          <InspectorRail
+            file={activeFile()}
+            mode={mode()}
+            selectedBlockUid={selectedBlockUid()}
+            issues={validatedIssues()}
+            railTab={railTab()}
+            onRailTabChange={setRailTab}
+            forceAdvancedSignal={forceAdvancedSignal()}
+            forceAssigneesSignal={forceAssigneesSignal()}
+            onSelectBlock={(uid) => selectBlock(uid)}
+            onJumpToField={handleJumpToField}
+            onInsertBlock={(type) => handleInsertBlock(type)}
+            onStartPaletteDrag={handleStartPaletteDrag}
+            onMoveBlock={handleMoveBlock}
+            onFocusIssue={handleFocusIssue}
+            onUpdateYaml={handleUpdateYaml}
+            onUpdateMarkdown={handleUpdateMarkdown}
+            onToggleFormat={handleToggleFormat}
+            onValidationTrigger={runValidationNow}
+            onCloseMobile={() => setMobileInspectorOpen(false)}
+          />
+        </div>
+
+        {/* Non-blocking Bottom Undo Toast */}
+        <Show when={undoToast()}>
+          {(toast) => (
+            <div
+              role="status"
+              aria-live="polite"
+              class="animate-popover-up fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3.5 py-2 rounded-lg border border-[#30363d] bg-[#1f2328] text-[#f0f6fc] shadow-xl flex items-center gap-3 text-xs"
+            >
+              <span>{toast().message}</span>
+              <button
+                type="button"
+                onClick={handleUndo}
+                class="inline-flex items-center gap-1 font-semibold text-[#58a6ff] hover:underline cursor-pointer"
+              >
+                <UndoIcon size={12} />
+                <span>Undo</span>
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss notification"
+                onClick={() => setUndoToast(null)}
+                class="text-[#8b949e] hover:text-white cursor-pointer p-0.5"
+              >
+                <XIcon size={13} />
+              </button>
+            </div>
+          )}
+        </Show>
+
+        {/* Floating Drag Ghost when dragging a block from Sidebar Palette */}
+        <Show when={paletteDrag()}>
+          {(drag) => {
+            const info = () => BLOCK_CATALOG.find((b) => b.type === drag().type);
+            return (
+              <div
+                style={{
+                  transform: `translate3d(${drag().clientX + 12}px, ${drag().clientY + 12}px, 0)`,
+                  "will-change": "transform",
+                }}
+                class="fixed left-0 top-0 pointer-events-none z-50 px-2.5 py-1.5 rounded-md border border-[#0969da] bg-[#ffffff] dark:bg-[#161b22] text-[#1f2328] dark:text-[#f0f6fc] shadow-lg flex items-center gap-2 text-xs font-medium"
+              >
+                <BlockTypeIcon
+                  type={drag().type}
+                  size={13}
+                  class="text-[#0969da] dark:text-[#58a6ff]"
+                />
+                <span>{info()?.name || drag().type}</span>
+              </div>
+            );
+          }}
+        </Show>
+      </main>
+
+      {/* Lazy-loaded Modals */}
+      <Show when={galleryOpen()}>
+        <Suspense>
+          <TemplateGalleryModal
+            open={galleryOpen()}
+            onClose={() => setGalleryOpen(false)}
+            onLoadPreset={handleLoadPreset}
+          />
+        </Suspense>
+      </Show>
+
+      <Show when={exportOpen()}>
+        <Suspense>
+          <ExportModal
+            open={exportOpen()}
+            onClose={() => setExportOpen(false)}
+            files={files()}
+            activeFile={activeFile()}
+            issues={validatedIssues()}
+          />
+        </Suspense>
+      </Show>
+
+      <QuickInsertModal
+        open={quickInsertOpen()}
+        onClose={() => setQuickInsertOpen(false)}
+        files={files()}
+        canInsertBlock={activeFile().kind === "yaml"}
+        onInsertBlock={(type) => handleInsertBlock(type)}
+        onSelectFile={(id) => {
+          setActiveFileId(id);
+          selectBlock(null);
+        }}
+        onModeChange={handleModeChange}
+        onOpenGallery={() => setGalleryOpen(true)}
+        onOpenExport={() => setExportOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
+
+      <Show when={shortcutsOpen()}>
+        <Suspense>
+          <ShortcutsModal open={shortcutsOpen()} onClose={() => setShortcutsOpen(false)} />
+        </Suspense>
+      </Show>
+    </div>
   );
 };
 
